@@ -20,16 +20,16 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 
 ## Data processed
 
-| Data                                                                   | Where                     | Why                                                                              |
-| ---------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
-| Title, created date, optional creator, “protected” flag (list API)     | Database (+ public API)   | Discover and open rooms from home                                                |
-| Map center and initial zoom                                            | Database (authorized get) | Open the room at the right view; redacted on public list when password-protected |
-| Password hash (optional)                                               | Database                  | Protect edit/view access                                                         |
-| Map events (geometry, symbols, notes, timestamps, optional actor name) | Database                  | Collaborative SITAC + timeline replay                                            |
-| Optional display name (home/map profile; no login)                     | Browser `localStorage`    | Creator on new rooms + label on marks                                            |
-| Theme preference (system / light / dark)                               | Browser `localStorage`    | Remember UI theme                                                                |
-| Map tile requests (zoom/x/y)                                           | HOT OSM tile servers      | Render the map background                                                        |
-| Room password after unlock                                             | Browser `sessionStorage`  | Re-open the room in the same session                                             |
+| Data                                                                   | Where                     | Why                                                                                         |
+| ---------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------- |
+| Title, created date, optional creator, “protected” flag (list API)     | Database (+ public API)   | Discover and open rooms from home                                                           |
+| Map center and initial zoom                                            | Database (authorized get) | Open rooms without marks at the right view; redacted on public list when password-protected |
+| Password hash (optional)                                               | Database                  | Protect edit/view access                                                                    |
+| Map events (geometry, symbols, notes, timestamps, optional actor name) | Database                  | Collaborative SITAC + timeline replay                                                       |
+| Optional display name (home/map profile; no login)                     | Browser `localStorage`    | Creator on new rooms + label on marks                                                       |
+| Theme preference (system / light / dark)                               | Browser `localStorage`    | Remember UI theme                                                                           |
+| Map tile requests (zoom/x/y)                                           | HOT OSM tile servers      | Render the map background                                                                   |
+| Room password after unlock                                             | Browser `sessionStorage`  | Re-open the room in the same session                                                        |
 
 ## Access & room passwords
 

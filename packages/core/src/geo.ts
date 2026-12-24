@@ -21,6 +21,32 @@ export function translateGeometry(
   }
 }
 
+function geometryPoints(geometry: SitacGeometry): LonLat[] {
+  if (geometry.type === 'Point') return [geometry.coordinates]
+  if (geometry.type === 'LineString') return geometry.coordinates
+  return geometry.coordinates.flat()
+}
+
+export function geometriesBounds(
+  geometries: readonly SitacGeometry[]
+): [LonLat, LonLat] | null {
+  const points = geometries.flatMap(geometryPoints)
+  const first = points[0]
+  if (!first) return null
+  let [west, south] = first
+  let [east, north] = first
+  for (const [lng, lat] of points) {
+    west = Math.min(west, lng)
+    south = Math.min(south, lat)
+    east = Math.max(east, lng)
+    north = Math.max(north, lat)
+  }
+  return [
+    [west, south],
+    [east, north],
+  ]
+}
+
 export function lineBearingDegrees(from: LonLat, to: LonLat): number {
   const [lng1, lat1] = from
   const [lng2, lat2] = to

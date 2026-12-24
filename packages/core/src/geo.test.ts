@@ -1,4 +1,5 @@
 import {
+  geometriesBounds,
   lineBearingDegrees,
   lineMidpoint,
   ringCentroid,
@@ -61,6 +62,50 @@ describe('translateGeometry', () => {
         ],
       ],
     })
+  })
+})
+
+describe('geometriesBounds', () => {
+  test('returns null without geometries', () => {
+    expect(geometriesBounds([])).toBeNull()
+  })
+
+  test('collapses to a single point', () => {
+    expect(geometriesBounds([{ type: 'Point', coordinates: [9, 45] }])).toEqual(
+      [
+        [9, 45],
+        [9, 45],
+      ]
+    )
+  })
+
+  test('covers points, lines and polygons', () => {
+    expect(
+      geometriesBounds([
+        { type: 'Point', coordinates: [9, 45] },
+        {
+          type: 'LineString',
+          coordinates: [
+            [8, 46],
+            [10, 44],
+          ],
+        },
+        {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [11, 45],
+              [12, 45],
+              [12, 47],
+              [11, 45],
+            ],
+          ],
+        },
+      ])
+    ).toEqual([
+      [8, 44],
+      [12, 47],
+    ])
   })
 })
 

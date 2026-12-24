@@ -12,6 +12,7 @@ import {
   SYMBOL_CATALOG,
   featuresToGeoJson,
   foldFeatures,
+  geometriesBounds,
   getSymbol,
   isAnnotationSymbol,
   listMarkEvents,
@@ -75,6 +76,12 @@ import {
   writeTimelineStepParam,
 } from '@/lib/timeline-url'
 import { cn } from '@/lib/utils'
+
+const INITIAL_MARKS_VIEW = {
+  padding: { top: 140, bottom: 100, left: 60, right: 60 },
+  maxZoom: 15,
+  animate: false,
+}
 
 type ActiveTool = 'select' | SymbolId
 type DrawMode = 'idle' | 'drawing'
@@ -151,6 +158,7 @@ export function SitacMap({
   const [menuOpen, setMenuOpen] = useState(false)
   const actorWaitersRef = useRef<Array<(name: string | null) => void>>([])
   const urlStepAppliedRef = useRef(false)
+  const initialMarksFramedRef = useRef(false)
   const moveOriginRef = useRef<LonLat | null>(null)
   const moveDragBaseRef = useRef<LonLat>([0, 0])
   const moveDeltaRef = useRef<LonLat | null>(null)
@@ -237,6 +245,7 @@ export function SitacMap({
 
   useEffect(() => {
     if (locked) {
+      initialMarksFramedRef.current = false
       setEvents([])
       setEventsReady(false)
       urlStepAppliedRef.current = false
@@ -388,6 +397,19 @@ export function SitacMap({
       zoom: Math.min(incident.zoom, 19),
     })
   }, [incident.centerLat, incident.centerLng, incident.zoom, mapReady])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (locked || !eventsReady || !mapReady || !map) return
+    if (initialMarksFramedRef.current) return
+    initialMarksFramedRef.current = true
+    const step = readTimelineStepParam()
+    const untilTs = step == null ? null : markEvents[step - 1]?.ts
+    const bounds = geometriesBounds(
+      foldFeatures(markEvents, untilTs).map(feature => feature.geometry)
+    )
+    if (bounds) map.fitBounds(bounds, INITIAL_MARKS_VIEW)
+  }, [eventsReady, locked, mapReady, markEvents])
 
   useEffect(() => {
     const map = mapRef.current
