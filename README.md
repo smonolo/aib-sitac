@@ -8,7 +8,7 @@ Independent, unofficial **tactical situation map (SITAC)** for wildfires / **inc
 
 **Not affiliated with** Protezione Civile, Vigili del Fuoco, Regione Lombardia, or any other public institution. Built by a volunteer ([smnl.dev](https://smnl.dev)).
 
-License: [PolyForm Noncommercial 1.0.0](./LICENSE) · UI: Italian · timestamps: `Europe/Rome`
+UI: Italian · timestamps: `Europe/Rome`
 
 App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.dev/sitac](https://aib.smnl.dev/sitac) ([Guida](https://aib.smnl.dev/sitac/guide) · [Privacy](https://aib.smnl.dev/sitac/privacy) · [Termini](https://aib.smnl.dev/sitac/terms))
 
@@ -60,8 +60,7 @@ npm run docker:down
 `DATABASE_URL` is for the API on the **host** (`localhost` in `.env.example`). Compose **api** ignores that and talks to the `db` service (`@db`) unless you set `API_DATABASE_URL` (e.g. external Postgres in production — then do not start `db`).
 
 ```bash
-npm run typecheck
-npm test
+npm run check   # format, typecheck, tests
 ```
 
 ## Production
@@ -83,3 +82,7 @@ npm run db:migrate    # optional; API startup also migrates
 ## Privacy notes
 
 Intervento geometry and history live in your database. Password is optional; the home list (title, date, optional creator, protected flag) is public. See [PRIVACY.md](./PRIVACY.md) and [TERMS.md](./TERMS.md).
+
+## License
+
+The code is public for transparency, not for reuse. All rights reserved: see [LICENSE](./LICENSE). To report a problem, see [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md).

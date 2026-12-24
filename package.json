@@ -1,6 +1,7 @@
 {
   "name": "aib-sitac",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "workspaces": [
     "apps/api",
     "apps/web",
@@ -18,6 +19,7 @@
     "test": "npm run test --workspace=@aib-sitac/core && npm run test --workspace=@aib-sitac/api && npm run test --workspace=@aib-sitac/web",
     "db:generate": "npm run drizzle:generate --workspace=@aib-sitac/api",
     "db:migrate": "npm run drizzle:migrate --workspace=@aib-sitac/api",
+    "check": "npm run format:check && npm run typecheck && npm test",
     "format": "prettier . --write",
     "format:check": "prettier . --check"
   },

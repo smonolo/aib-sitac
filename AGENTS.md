@@ -18,8 +18,7 @@ Expo/React Native is **out of scope for v1**. This monorepo is a **website-first
   - Web: shadcn primitives in `components/ui/*` restyled to these rules; shared utilities (`.aib-link`, `.aib-list`, `.aib-quiet-btn`, `.aib-tool-btn*`) in `apps/web/app/globals.css`. Marketing layer reuses site `aib-*` classes like Camera.
 - **Map marks:** annotation tools first (**Freccia** / **Forma** / **Testo**), then tactical point icons (not official NATO/PC symbology). Arrows render with a head; shapes are polygons; text marks open a dialog and show a label on the map. With **Cursore**, select a mark then **Sposta** (drag, then **Termina**), **Modifica** (text marks only), or **Elimina**. Map room view has **no site navbar/footer**. Shell uses canvas as background; on **md+** sidebar and map sit in rounded elevated panels; on **mobile** the map is full-bleed and the sidebar is an off-canvas drawer (menu button top-left; selecting a tool closes it). Sidebar: logo → intervento title (+ lock if password-protected) → scrollable **Cursore** + mark tools → room actions + **Informazioni** (About modal → marketing Guida/Privacy/Termini) → profile + theme icon at the very bottom. Top floating timeline (stacks on narrow screens); bottom floating mark controls (safe-area aware). Basemap = Humanitarian OSM (HOT) raster tiles. Optional display name (local only; save / clear); copied onto new rooms as `createdBy` when set, and onto mark events as `actorLabel`. Home has no site navbar/footer: centered card with logo, **Cerca** / **Crea** tabs, About + theme toggle + profile (safe-area padding). **Informazioni** (and `/privacy` `/terms` redirects) always open the marketing site (`aib.smnl.dev/sitac/guide|privacy|terms`) — no in-app legal/guide pages.
 - **ORM**: Drizzle (`apps/api/src/db`) against PostgreSQL via required `DATABASE_URL` (any DB name/host); tables live in schema `aib_sitac` (not `public`). Host-run API uses `.env` `DATABASE_URL` (`localhost`). Compose **api** uses `@db` by default (override with `API_DATABASE_URL` for external Postgres). Schema changes: edit `schema.ts`, run `npm run drizzle:generate --workspace=@aib-sitac/api`, commit `apps/api/drizzle/`. API applies pending migrations on startup (`ensureSchema`); DBs that already had the old bootstrap tables are baselined so `0000_init` is not re-run.
-- Prettier matches AIB Camera (`.prettierrc`). **Always format** edited/generated code with Prettier before finishing (`npm run format` or `npx prettier --write` on touched paths; `npm run format:check` must pass). Enforced in `.cursor/rules/prettier-format.mdc`.
-- **License.** PolyForm Noncommercial 1.0.0. Do not relicense without an explicit owner request.
+- **License.** Source-available, all rights reserved: see [LICENSE](./LICENSE). Never call the project open source, and do not change the license or its notices unless the owner asks.
 - **i18n.** Italian only for now (no language switcher).
 
 ## Stack rules
@@ -38,25 +37,24 @@ npm run dev:api
 npm run dev:web
 docker compose up -d db
 npm run docker:up
-npm run typecheck
-npm test
+npm run check
 ```
 
 Tests use **Jest** (`jest` + `ts-jest`) in `packages/core`, `apps/api`, and `apps/web` (jsdom + Testing Library for UI).
 
-## Docs & site sync (required on every product change)
+## Docs and site sync
 
-Whenever you change app behavior, UX, permissions, privacy, map/events/rooms/timeline, or release notes — **before declaring the task done** — update all user- and agent-facing docs that the change affects:
+When behavior, UX, privacy, or release notes change, update what describes them before finishing:
 
-1. **In-repo markdown** (this repo): `README.md`, `PRIVACY.md`, `TERMS.md`, `AGENTS.md`, and any other `*.md` that describes the changed behavior.
-2. **Marketing / public site** (sibling repo, if present locally): `../aib-site` — especially `app/sitac/` (`page.tsx`, `guide`, `privacy`, `terms`), `lib/sitac/copy.ts`, `components/sitac/`, and related CSS/assets. Skip the site only if that path is missing; say so briefly when skipping.
+1. This repo: `README.md`, `PRIVACY.md`, `TERMS.md`, `AGENTS.md`.
+2. The public site, if `../aib-site` exists: `lib/sitac/copy.ts` (IT and EN) and `app/sitac/`. If it is missing, say so.
 
-Keep copy consistent across IT/EN where both exist, preserve the **unofficial** framing (no institutional affiliation), and keep the **public audience** clear (operator-focused, not membership-gated). Do not leave docs or the site describing old behavior. (Also enforced in `.cursor/rules/docs-and-site-sync.mdc`.)
+## Working rules
 
-## Do not
-
-- Scaffold Expo in `apps/mobile` until mobile work starts (README placeholder only).
-- Present SITAC as part of Coordinamento Operativo AIB.
-- Commit secrets.
-- **Add code comments** (`//`, `/* */`, JSDoc, `#`, JSX comments, narrating TODOs). Prefer clear names; do not introduce new comments when editing. (Also enforced in `.cursor/rules/no-code-comments.mdc`.)
-- Leave **dead code, duplicates, or careless perf/security debt** in a diff. Clean as you go (`.cursor/rules/clean-codebase.mdc`).
+- **No code comments** (`//`, `/* */`, JSDoc, `#`, JSX), TODOs, or banners. Use clear names instead. Leave existing comments alone unless you are rewriting that code.
+- **Format** with Prettier. Run `npm run check` (format, typecheck, tests) before finishing.
+- **Keep it clean.** No dead code, duplicated helpers, speculative options, or needless dependencies. Do not refactor unrelated modules.
+- **Security.** Never weaken password checks, rate limits, or the CORS allowlist. Passwords travel only in `X-Passphrase`, never in URLs or logs. The server enforces access; hiding UI is not access control.
+- **Performance.** No N+1 queries, and keep list responses small.
+- **Git.** Do not commit or push unless the owner asks. Use one-line, lowercase Conventional Commits. Never commit secrets.
+- **Scope.** Do not scaffold Expo in `apps/mobile` until mobile work starts, and do not present SITAC as part of Coordinamento Operativo AIB.
