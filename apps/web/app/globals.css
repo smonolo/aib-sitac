@@ -214,3 +214,9 @@
     top: max(4.25rem, calc(env(safe-area-inset-top) + 3.5rem));
   }
 }
+
+@media (max-width: 639px) {
+  .maplibregl-ctrl-top-right {
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 6.125rem);
+  }
+}

@@ -2,7 +2,9 @@
 
 Independent, unofficial **tactical situation map (SITAC)** for wildfires / **incendi boschivi**: draw symbols, areas, and arrows on a shared map, with every mark timestamped so you can scrub how the scenario developed.
 
-**Open to anyone** — aimed at operators, sala, and squad leads, but not limited to a single organization. Citizens and volunteers may use it too.
+**Test version** — not for managing real emergencies. There are no accounts: just the map features and an optional room password.
+
+**Open to anyone** — anyone can try it; it is not limited to a single organization.
 
 **Not affiliated with** Protezione Civile, Vigili del Fuoco, Regione Lombardia, or any other public institution. Built by a volunteer ([smnl.dev](https://smnl.dev)).
 
@@ -18,7 +20,7 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 - **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the local profile name recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
 - Home + map: no site navbar/footer; works on phone and desktop. **Home** = centered card with **Cerca** / **Crea**, About + theme + profile. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + profile/theme; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
 - **Light and dark** UI (follows system by default; toggle on home and in the map sidebar)
-- Export **GeoJSON** and map **PNG**
+- Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map)
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
 - Website first (`apps/web`); Nest API (`apps/api`); shared domain (`packages/core`); mobile slot reserved (`apps/mobile`)
 

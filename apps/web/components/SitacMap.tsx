@@ -37,6 +37,7 @@ import { UnlockPassphraseDialog } from '@/components/UnlockPassphraseDialog'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Slider } from '@/components/ui/slider'
+import { mapImageWithStrip } from '@/lib/export-image'
 import {
   appendEvent,
   eventsStreamUrl,
@@ -857,7 +858,14 @@ export function SitacMap({
         map.once('render', () => {
           window.clearTimeout(timeout)
           try {
-            resolve(map.getCanvas().toDataURL('image/png'))
+            resolve(
+              mapImageWithStrip(map.getCanvas(), {
+                notice: c.testNoticeShort,
+                credit: c.mapCredit,
+                pixelRatio: map.getPixelRatio(),
+                fontFamily: getComputedStyle(document.body).fontFamily,
+              })
+            )
           } catch (err) {
             reject(err)
           }
@@ -1177,7 +1185,7 @@ export function SitacMap({
             <AppIcon name="menu" size={20} />
           </Button>
 
-          <div className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] left-[max(3.5rem,calc(env(safe-area-inset-left)+3.25rem))] z-10 flex justify-center md:left-[max(0.75rem,env(safe-area-inset-left))]">
+          <div className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] left-[max(3.5rem,calc(env(safe-area-inset-left)+3.25rem))] z-10 flex flex-col items-center gap-1.5 md:left-[max(0.75rem,env(safe-area-inset-left))]">
             <div
               className="pointer-events-auto flex w-full max-w-xl min-w-0 flex-col gap-1.5 overflow-hidden rounded-aib border border-aib-border bg-aib-surface px-2.5 py-1.5 shadow-lg sm:flex-row sm:items-center sm:gap-2 dark:border-aib-border-dark dark:bg-aib-surface-dark"
               role="region"
@@ -1290,6 +1298,9 @@ export function SitacMap({
                 )}
               </div>
             </div>
+            <p className="-ml-11 max-w-full self-start rounded-aib-sm border border-aib-border bg-aib-surface px-2.5 py-1 text-center text-[12px] leading-snug font-semibold text-aib-fg shadow-lg md:ml-0 md:self-center dark:border-aib-border-dark dark:bg-aib-surface-dark dark:text-aib-fg-inverse">
+              {c.testNoticeShort}
+            </p>
           </div>
 
           {showMarkControls ? (

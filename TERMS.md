@@ -1,10 +1,10 @@
 # Terms of use — AIB SITAC
 
-**Last updated:** 29 October 2026
+**Last updated:** 24 December 2026
 
 AIB SITAC is an unofficial volunteer tool for tactical wildfire mapping. It does not replace emergency numbers, official channels, or institutional systems.
 
-1. You use the service at your own operational judgment. Marks may be estimated, incomplete, or outdated.
+1. This is a test version: do not use it to manage real emergencies. In an emergency, call 112. Marks may be estimated, incomplete, or outdated.
 2. Do not present the tool or its outputs as official products of public authorities.
 3. Source code is under [PolyForm Noncommercial 1.0.0](./LICENSE). Name and brand assets are not licensed for reuse in other products.
 4. The service may change, break, or be withdrawn without notice.

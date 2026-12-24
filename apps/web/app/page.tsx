@@ -144,6 +144,9 @@ export default function HomePage() {
           <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
             {c.tagline}
           </p>
+          <p className="text-[13px] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
+            {c.testNotice}
+          </p>
         </div>
 
         <div

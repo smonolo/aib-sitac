@@ -2,6 +2,9 @@ export const copy = {
   brand: 'AIB SITAC',
   homeAria: 'AIB SITAC — home',
   tagline: 'Mappa di situazione tattica per incendi boschivi',
+  testNotice: 'Versione di prova: non usarla per gestire emergenze reali.',
+  testNoticeShort: 'Versione di prova, non per emergenze reali',
+  mapCredit: '© OpenStreetMap contributors · Humanitarian OpenStreetMap Team',
   unofficial:
     'Strumento indipendente e non ufficiale. Non affiliato a Protezione Civile, Vigili del Fuoco o altre istituzioni.',
   createTitle: 'Nuovo intervento',

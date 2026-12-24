@@ -41,6 +41,9 @@ export function AboutDialog({ open, onClose }: Props) {
         <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
           {c.unofficial}
         </p>
+        <p className="text-[13px] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
+          {c.testNotice}
+        </p>
 
         <div className="flex flex-col gap-2">
           <Button

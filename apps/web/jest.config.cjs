@@ -3,7 +3,7 @@ module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   roots: ['<rootDir>'],
-  testMatch: ['**/lib/**/*.test.ts', '**/components/**/*.test.tsx'],
+  testMatch: ['**/lib/**/*.test.ts', '**/{app,components}/**/*.test.tsx'],
   clearMocks: true,
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleNameMapper: {
