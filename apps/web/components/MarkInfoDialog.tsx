@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { SymbolId } from '@aib-sitac/core'
 import { MarkIcon, markIconSize } from '@/components/MarkIcon'
 import { AppDialog } from '@/components/ui/app-dialog'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -27,7 +27,7 @@ export function MarkInfoDialog({
   howTo,
   onClose,
 }: Props) {
-  const c = t()
+  const c = useCopy()
 
   return (
     <AppDialog
@@ -46,18 +46,18 @@ export function MarkInfoDialog({
     >
       <div className="flex flex-col gap-4">
         <section>
-          <h3 className="text-[13px] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
+          <h3 className="text-[0.8125rem] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
             {c.markInfoPurpose}
           </h3>
-          <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
             {purpose}
           </p>
         </section>
         <section>
-          <h3 className="text-[13px] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
+          <h3 className="text-[0.8125rem] leading-snug font-semibold text-aib-fg dark:text-aib-fg-inverse">
             {c.markInfoHow}
           </h3>
-          <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
             {howTo}
           </p>
         </section>

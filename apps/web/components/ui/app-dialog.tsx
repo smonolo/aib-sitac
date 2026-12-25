@@ -56,7 +56,7 @@ export function AppDialog({
                     {title}
                   </Dialog.Title>
                   {subtitle ? (
-                    <p className="text-[12px] leading-tight text-aib-muted dark:text-aib-muted-dark">
+                    <p className="text-[0.8125rem] leading-tight text-aib-muted dark:text-aib-muted-dark">
                       {subtitle}
                     </p>
                   ) : null}

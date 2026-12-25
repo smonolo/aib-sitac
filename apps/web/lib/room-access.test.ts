@@ -1,12 +1,14 @@
 import { DEFAULT_CENTER } from '@aib-sitac/core'
 import { ApiError } from './api'
-import { copy } from './i18n'
+import { copyFor } from './i18n'
 import {
   classifyUnlockError,
   lockedIncidentStub,
   resolveRoomGate,
   unlockErrorMessage,
 } from './room-access'
+
+const copy = copyFor('it')
 
 const openIncident = {
   id: '11111111-1111-4111-8111-111111111111',

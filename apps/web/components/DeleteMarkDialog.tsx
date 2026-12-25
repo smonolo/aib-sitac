@@ -1,7 +1,7 @@
 'use client'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -16,7 +16,7 @@ export function DeleteMarkDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const c = t()
+  const c = useCopy()
 
   return (
     <ConfirmDialog

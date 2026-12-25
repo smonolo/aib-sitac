@@ -36,6 +36,13 @@
       "when": 1798241095148,
       "tag": "0004_rooms_never_expire",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798242286723,
+      "tag": "0005_incidents_created_at_index",
+      "breakpoints": true
     }
   ]
 }

@@ -2,10 +2,10 @@
 
 import { IncidentsPage } from '@/components/IncidentsPage'
 import { listOwnIncidents } from '@/lib/account-api'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 export default function OwnIncidentsPage() {
-  const c = t()
+  const c = useCopy()
   return (
     <IncidentsPage
       title={c.accountIncidents}

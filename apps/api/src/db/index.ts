@@ -32,8 +32,13 @@ export function getPool(): Pool {
       connectionTimeoutMillis: 10_000,
       options: '-c search_path=aib_sitac,public -c statement_timeout=15000',
     })
+    pool.on('error', error => console.error(error))
   }
   return pool
+}
+
+export async function closePool(): Promise<void> {
+  await pool?.end()
 }
 
 export function getDb(): DrizzleDb {

@@ -2,7 +2,8 @@ import 'reflect-metadata'
 import { resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { NestFactory } from '@nestjs/core'
-import { json, urlencoded } from 'express'
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import { json } from 'express'
 import { CORS_ORIGINS } from './common/origins'
 import { AppModule } from './module'
 import {
@@ -15,8 +16,9 @@ loadEnv({ path: resolve(__dirname, '../../../.env') })
 const JSON_BODY_LIMIT = '32kb'
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
+    forceCloseConnections: true,
     cors: {
       origin: [...CORS_ORIGINS],
       credentials: true,
@@ -26,9 +28,9 @@ async function bootstrap() {
     },
   })
 
-  app.use(json({ limit: JSON_BODY_LIMIT }))
-  app.use(urlencoded({ extended: false, limit: JSON_BODY_LIMIT }))
+  app.disable('x-powered-by')
   app.use(securityHeadersMiddleware)
+  app.use(json({ limit: JSON_BODY_LIMIT }))
   app.useGlobalFilters(new GlobalExceptionFilter())
   app.setGlobalPrefix('api')
   app.enableShutdownHooks()

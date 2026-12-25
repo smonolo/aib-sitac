@@ -3,7 +3,7 @@
 import { AppIcon } from '@/components/icons/app-icon'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -20,7 +20,7 @@ export function ExportDialog({
   onExportGeoJson,
   onExportPng,
 }: Props) {
-  const c = t()
+  const c = useCopy()
 
   return (
     <AppDialog

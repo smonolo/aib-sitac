@@ -170,13 +170,17 @@ export async function deleteIncident(id: string): Promise<void> {
 
 export async function listEvents(
   incidentId: string,
-  passphrase?: string | null
+  passphrase?: string | null,
+  known = 0
 ): Promise<SitacEvent[]> {
-  const res = await request(`${apiBase()}/api/incidents/${incidentId}/events`, {
-    ...fetchDefaults,
-    headers: headers(passphrase),
-    cache: 'no-store',
-  })
+  const res = await request(
+    `${apiBase()}/api/incidents/${incidentId}/events${listQueryString({ known: known || undefined })}`,
+    {
+      ...fetchDefaults,
+      headers: headers(passphrase),
+      cache: 'no-store',
+    }
+  )
   return parseJson(res)
 }
 

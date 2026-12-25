@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
 import { registerAccount } from '@/lib/account-api'
-import { t } from '@/lib/i18n'
-import { MARKETING_URLS } from '@/lib/marketing'
+import { useCopy, useLocale } from '@/components/LocaleProvider'
+import { marketingUrls } from '@/lib/marketing'
 import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
 
 export function RegisterPage({ nextPath }: { nextPath: string }) {
-  const c = t()
+  const c = useCopy()
+  const urls = marketingUrls(useLocale().locale)
   return (
     <AuthForm
       title={c.registerTitle}
@@ -25,7 +26,7 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
       <p>
         {c.registerLegal}{' '}
         <a
-          href={MARKETING_URLS.terms}
+          href={urls.terms}
           target="_blank"
           rel="noopener noreferrer"
           className="aib-link"
@@ -34,7 +35,7 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
         </a>{' '}
         {c.registerLegalAnd}{' '}
         <a
-          href={MARKETING_URLS.privacy}
+          href={urls.privacy}
           target="_blank"
           rel="noopener noreferrer"
           className="aib-link"

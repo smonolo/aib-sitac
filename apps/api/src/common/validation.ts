@@ -109,6 +109,10 @@ export const MAX_EVENT_PAYLOAD_BYTES = 16_000
 export const MAX_EVENTS_PER_ROOM = 2_000
 export const MAX_EVENTS_READ = 15_000
 
+export const eventsQuerySchema = z.object({
+  known: z.coerce.number().int().min(0).max(MAX_EVENTS_READ).default(0),
+})
+
 export function assertPayloadSize(payload: unknown): void {
   const size = Buffer.byteLength(JSON.stringify(payload), 'utf8')
   if (size > MAX_EVENT_PAYLOAD_BYTES) {

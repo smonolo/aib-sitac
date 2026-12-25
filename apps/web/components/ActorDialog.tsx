@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { renameAccount } from '@/lib/account-api'
 import { accountErrorMessage } from '@/lib/account-error'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { withNextPath } from '@/lib/next-path'
 import { clearActor, readActor, writeActor } from '@/lib/storage'
 
@@ -22,7 +22,7 @@ type Props = {
 }
 
 export function ActorDialog({ open, onClose, onChange }: Props) {
-  const c = t()
+  const c = useCopy()
   const pathname = usePathname()
   const { account, setAccount } = useSession()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -78,7 +78,7 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
       busy={busy}
       onSubmit={e => void save(e)}
     >
-      <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+      <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
         {account ? c.settingsNameHint : c.actorDialogHint}
       </p>
 
@@ -120,7 +120,7 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
         ) : null}
       </div>
       {account ? null : (
-        <p className="border-t border-aib-border pt-4 text-[13px] leading-snug text-aib-muted dark:border-aib-border-dark dark:text-aib-muted-dark">
+        <p className="border-t border-aib-border pt-4 text-[0.8125rem] leading-snug text-aib-muted dark:border-aib-border-dark dark:text-aib-muted-dark">
           {c.actorHasAccount}{' '}
           <Link href={withNextPath('/login', pathname)} className="aib-link">
             {c.signIn}

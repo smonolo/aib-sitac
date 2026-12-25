@@ -12,11 +12,11 @@ import {
   isTooManyRequestsError,
 } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { writePassphrase } from '@/lib/storage'
 
 export function CreateIncidentForm() {
-  const c = t()
+  const c = useCopy()
   const router = useRouter()
   const { setAccount } = useSession()
   const [title, setTitle] = useState('')
@@ -74,7 +74,7 @@ export function CreateIncidentForm() {
   return (
     <form
       onSubmit={e => void onCreate(e)}
-      className="mt-8 flex max-w-md flex-col gap-4"
+      className="mt-6 flex max-w-sm flex-col gap-4"
     >
       <Field
         id="title"
@@ -99,7 +99,11 @@ export function CreateIncidentForm() {
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={busy || !title.trim()}>
+      <Button
+        type="submit"
+        className="sm:self-start"
+        disabled={busy || !title.trim()}
+      >
         {busy ? c.loading : c.createCta}
       </Button>
     </form>

@@ -7,7 +7,8 @@ import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { accountErrorMessage } from '@/lib/account-error'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { usePagedList, type PageQuery } from '@/lib/use-paged-list'
 
 const PAGE_SIZE = 50
@@ -41,7 +42,7 @@ export function AdminTable<T extends { id: string }>({
   load,
   onChanged,
 }: Props<T>) {
-  const c = t()
+  const c = useCopy()
   const list = usePagedList(load, PAGE_SIZE)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [pending, setPending] = useState<AdminBatchAction | null>(null)
@@ -90,7 +91,7 @@ export function AdminTable<T extends { id: string }>({
         <div className="flex flex-wrap items-center gap-1.5">
           <p
             role="status"
-            className="mr-1.5 text-[13px] text-aib-muted tabular-nums dark:text-aib-muted-dark"
+            className="mr-1.5 text-[0.8125rem] text-aib-muted tabular-nums dark:text-aib-muted-dark"
           >
             {formatTemplate(c.adminSelected, { count: selected.size })}
           </p>
@@ -113,7 +114,7 @@ export function AdminTable<T extends { id: string }>({
         </div>
       </div>
       <div className="overflow-x-auto rounded-aib bg-aib-surface dark:bg-aib-surface-dark">
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-[0.8125rem]">
           <thead className="text-aib-muted dark:text-aib-muted-dark">
             <tr>
               <th className="w-11 p-0">
@@ -166,7 +167,7 @@ export function AdminTable<T extends { id: string }>({
             {list.error}
           </p>
         ) : list.items.length === 0 ? (
-          <p className="p-3 text-[13px] text-aib-muted dark:text-aib-muted-dark">
+          <p className="p-3 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
             {list.loading ? c.loading : c.adminNone}
           </p>
         ) : null}

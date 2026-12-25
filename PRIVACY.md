@@ -17,26 +17,28 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 - **No analytics SDK** is included by default.
 - Without an account, the name you type on the map is stored in browser `localStorage`. When you add, move, edit or remove a mark, that name, or your account's full name, is copied onto the event in the room timeline.
 - Theme preference (`system` / `light` / `dark`) is stored in browser `localStorage` when you change it from the default (system).
+- If you choose a language, it is stored for one year in the `aib-sitac-lang` cookie. Otherwise the browser's language is used.
 - Loading the map fetches raster tiles from Humanitarian OSM / openstreetmap.fr; that provider may see your IP and the tile coordinates you request.
 - After unlocking a protected room, the password is kept in browser `sessionStorage` for that room (cleared when the browser session ends); it is never put in the URL.
 - Guida, Privacy, and Termini in the app open on the marketing site ([aib.smnl.dev/sitac](https://aib.smnl.dev/sitac)); the app has no in-app copies of those pages.
 
 ## Data processed
 
-| Data                                                                                          | Where                       | Why                                                                                         |
-| --------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
-| Title, created date, optional creator, “protected” flag (list API)                            | Database (+ public API)     | Discover and open rooms from home                                                           |
-| Map center and initial zoom                                                                   | Database (authorized get)   | Open rooms without marks at the right view; redacted on public list when password-protected |
-| Password hash (optional)                                                                      | Database                    | Protect edit/view access                                                                    |
-| Map events (geometry, symbols, notes, timestamps, optional actor name)                        | Database                    | Collaborative SITAC + timeline replay                                                       |
-| Name typed by guests on the map                                                               | Browser `localStorage`      | Label on their marks                                                                        |
-| Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`      | Let the creator save the room to an account                                                 |
-| Account: full name, email, password hash, dates                                               | Database                    | Sign in, manage your rooms, sign your marks                                                 |
-| Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in | Stay signed in                                                                              |
-| Visitor IP address                                                                            | API memory only             | Limit abuse                                                                                 |
-| Theme preference (system / light / dark)                                                      | Browser `localStorage`      | Remember UI theme                                                                           |
-| Map tile requests (zoom/x/y)                                                                  | HOT OSM tile servers        | Render the map background                                                                   |
-| Room password after unlock                                                                    | Browser `sessionStorage`    | Re-open the room in the same session                                                        |
+| Data                                                                                          | Where                          | Why                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- |
+| Title, created date, optional creator, “protected” flag (list API)                            | Database (+ public API)        | Discover and open rooms from home                                                           |
+| Map center and initial zoom                                                                   | Database (authorized get)      | Open rooms without marks at the right view; redacted on public list when password-protected |
+| Password hash (optional)                                                                      | Database                       | Protect edit/view access                                                                    |
+| Map events (geometry, symbols, notes, timestamps, optional actor name)                        | Database                       | Collaborative SITAC + timeline replay                                                       |
+| Name typed by guests on the map                                                               | Browser `localStorage`         | Label on their marks                                                                        |
+| Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`         | Let the creator save the room to an account                                                 |
+| Account: full name, email, password hash, dates                                               | Database                       | Sign in, manage your rooms, sign your marks                                                 |
+| Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in    | Stay signed in                                                                              |
+| Visitor IP address                                                                            | API memory only                | Limit abuse                                                                                 |
+| Theme preference (system / light / dark)                                                      | Browser `localStorage`         | Remember UI theme                                                                           |
+| Chosen language (cookie, one year)                                                            | Browser, only if you change it | Show the app in that language                                                               |
+| Map tile requests (zoom/x/y)                                                                  | HOT OSM tile servers           | Render the map background                                                                   |
+| Room password after unlock                                                                    | Browser `sessionStorage`       | Re-open the room in the same session                                                        |
 
 ## Access & room passwords
 

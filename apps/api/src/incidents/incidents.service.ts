@@ -42,8 +42,10 @@ import { likePattern, pageWindow } from '../common/pagination'
 import { matchesSecret } from '../common/secrets'
 import {
   hashPassphrase,
-  passphraseFailLimiter,
+  isVerifiedPassphrase,
+  passphraseAttemptLimiter,
   passphraseVerifyLimiter,
+  rememberVerifiedPassphrase,
   tooManyRequests,
   verifyPassphrase,
 } from '../common/security'
@@ -198,24 +200,22 @@ export class IncidentsService {
       throw new UnauthorizedException('Password required')
     }
 
-    if (!passphraseVerifyLimiter.check(`verify:${ip}`)) {
+    const attemptKey = `${ip}:${id}`
+    if (passphraseAttemptLimiter.isExhausted(attemptKey)) {
       throw tooManyRequests()
     }
+    if (isVerifiedPassphrase(passphrase, row.passphraseHash)) return row
 
-    let ok = false
-    try {
-      ok = await verifyPassphrase(passphrase, row.passphraseHash)
-    } catch (err) {
-      if (err instanceof HttpException) throw err
-      throw err
+    if (
+      !passphraseAttemptLimiter.check(attemptKey) ||
+      !passphraseVerifyLimiter.check(ip)
+    ) {
+      throw tooManyRequests()
     }
-
-    if (!ok) {
-      if (!passphraseFailLimiter.check(`fail:${ip}:${id}`)) {
-        throw tooManyRequests()
-      }
+    if (!(await verifyPassphrase(passphrase, row.passphraseHash))) {
       throw new ForbiddenException('Invalid password')
     }
+    rememberVerifiedPassphrase(passphrase, row.passphraseHash)
     return row
   }
 

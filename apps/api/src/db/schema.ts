@@ -69,7 +69,10 @@ export const incidents = aibSitac.table(
     }),
     schemaVersion: integer('schema_version').notNull().default(1),
   },
-  table => [index('incidents_owner_idx').on(table.ownerId)]
+  table => [
+    index('incidents_owner_idx').on(table.ownerId),
+    index('incidents_created_at_idx').on(table.createdAt),
+  ]
 )
 
 export const events = aibSitac.table(

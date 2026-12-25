@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   claimIncident,
@@ -16,7 +16,8 @@ import {
   updateIncident,
 } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { withNextPath } from '@/lib/next-path'
 import {
   clearOwnerKey,
@@ -44,7 +45,7 @@ export function RoomSettingsDialog({
   onPassphraseChange,
   onDeleted,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const titleRef = useRef<HTMLInputElement>(null)
   const ownerKey = open ? readOwnerKey(incident.id) : null
   const { account } = useSession()
@@ -196,14 +197,13 @@ export function RoomSettingsDialog({
 
           <div className="flex flex-col gap-2 border-t border-aib-border pt-4 dark:border-aib-border-dark">
             <Label htmlFor="room-pass">{c.roomPassLabel}</Label>
-            <p className="text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+            <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
               {incident.hasPassphrase
                 ? c.roomPassProtected
                 : c.roomPassOpenHint}
             </p>
-            <Input
+            <PasswordInput
               id="room-pass"
-              type="password"
               value={passDraft}
               onChange={e => setPassDraft(e.target.value)}
               placeholder={c.roomPassPlaceholder}
@@ -236,7 +236,7 @@ export function RoomSettingsDialog({
           </div>
         </>
       ) : (
-        <p className="text-[13px] leading-normal text-aib-muted dark:text-aib-muted-dark">
+        <p className="text-[0.8125rem] leading-normal text-aib-muted dark:text-aib-muted-dark">
           {incident.hasOwner
             ? c.roomAccountOnly
             : ownerKey
@@ -289,7 +289,10 @@ export function RoomSettingsDialog({
       ) : null}
 
       {saved ? (
-        <p className="text-[13px] text-aib-muted dark:text-aib-muted-dark">
+        <p
+          role="status"
+          className="text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark"
+        >
           {c.roomSaved}
         </p>
       ) : null}

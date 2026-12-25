@@ -26,4 +26,5 @@ COPY --from=build /app/packages/core/package.json ./packages/core/package.json
 COPY --from=build /app/packages/core/dist ./packages/core/dist
 RUN mkdir -p node_modules/@aib-sitac \
   && ln -sfn ../../packages/core node_modules/@aib-sitac/core
+USER node
 CMD ["npm", "run", "start", "--workspace=@aib-sitac/web"]

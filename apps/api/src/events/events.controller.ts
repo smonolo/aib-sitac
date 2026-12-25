@@ -9,11 +9,12 @@ import {
   MessageEvent,
   Param,
   Post,
+  Query,
   Req,
   Sse,
 } from '@nestjs/common'
 import type { Request } from 'express'
-import { Observable, filter, map } from 'rxjs'
+import { Observable, filter, interval, map, merge } from 'rxjs'
 import {
   ConnectionTracker,
   RateLimiter,
@@ -24,6 +25,8 @@ import { clientIp } from '../common/client-ip'
 import {
   appendEventSchema,
   assertPayloadSize,
+  eventsQuerySchema,
+  parseInput,
   parseUuidParam,
 } from '../common/validation'
 import { AccountsService } from '../accounts/accounts.service'
@@ -35,6 +38,7 @@ const appendLimiter = new RateLimiter(120, 60_000)
 const appendDailyLimiter = new RateLimiter(3_000, 24 * 60 * 60_000)
 const listLimiter = new RateLimiter(180, 60_000)
 const sseConnectLimiter = new RateLimiter(30, 60_000)
+const SSE_HEARTBEAT_MS = 25_000
 const sseByIp = new ConnectionTracker(20)
 const sseByRoom = new ConnectionTracker(50)
 
@@ -49,13 +53,20 @@ export class EventsController {
   @Get()
   async list(
     @Param('incidentId') incidentId: string,
+    @Query() query: unknown,
     @Headers('x-passphrase') passphraseHeader: string | string[] | undefined,
     @Req() req: Request
   ) {
     const id = parseUuidParam(incidentId)
     const ip = clientIp(req)
     if (!listLimiter.check(`${ip}:${id}`)) throw tooManyRequests()
-    return this.events.list(id, normalizePassphraseHeader(passphraseHeader), ip)
+    const { known } = parseInput(eventsQuerySchema, query)
+    return this.events.list(
+      id,
+      normalizePassphraseHeader(passphraseHeader),
+      known,
+      ip
+    )
   }
 
   @Post()
@@ -132,22 +143,24 @@ export class EventsController {
         req.off('aborted', onClose)
       }
 
-      const eventSub = incidentEventBus
-        .pipe(
-          filter(msg => msg.incidentId === id),
-          map(msg => ({ data: msg.event }) satisfies MessageEvent)
-        )
-        .subscribe({
-          next: value => subscriber.next(value),
-          error: err => {
-            cleanup()
-            subscriber.error(err)
-          },
-          complete: () => {
-            cleanup()
-            subscriber.complete()
-          },
-        })
+      const marks = incidentEventBus.pipe(
+        filter(msg => msg.incidentId === id),
+        map((msg): MessageEvent => ({ data: msg.event }))
+      )
+      const heartbeat = interval(SSE_HEARTBEAT_MS).pipe(
+        map((): MessageEvent => ({ type: 'ping', data: '' }))
+      )
+      const eventSub = merge(marks, heartbeat).subscribe({
+        next: value => subscriber.next(value),
+        error: err => {
+          cleanup()
+          subscriber.error(err)
+        },
+        complete: () => {
+          cleanup()
+          subscriber.complete()
+        },
+      })
 
       const accessSub = incidentAccessChangedBus
         .pipe(filter(msg => msg.incidentId === id))
@@ -163,6 +176,7 @@ export class EventsController {
 
       req.on('close', onClose)
       req.on('aborted', onClose)
+      if (req.destroyed) onClose()
 
       return cleanup
     })

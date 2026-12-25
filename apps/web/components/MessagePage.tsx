@@ -1,7 +1,9 @@
+'use client'
+
 import Link from 'next/link'
 import { PageHeading, PageShell } from '@/components/layout/PageShell'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -11,15 +13,15 @@ type Props = {
 }
 
 export function MessagePage({ title, body, onRetry }: Props) {
-  const c = t()
+  const c = useCopy()
   return (
     <PageShell>
       <div role="alert">
         <PageHeading title={title} lead={body} />
       </div>
-      <div className="mt-8 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         {onRetry ? (
-          <Button className="sm:px-6" onClick={onRetry}>
+          <Button className="w-full sm:w-auto" onClick={onRetry}>
             {c.retry}
           </Button>
         ) : null}
@@ -27,7 +29,7 @@ export function MessagePage({ title, body, onRetry }: Props) {
           href="/"
           className={cn(
             buttonVariants({ variant: onRetry ? 'secondary' : 'default' }),
-            'sm:px-6'
+            'w-full sm:w-auto'
           )}
         >
           {c.unlockBackHome}

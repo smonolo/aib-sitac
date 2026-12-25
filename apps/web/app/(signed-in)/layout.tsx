@@ -2,13 +2,14 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { DocumentTitle } from '@/components/DocumentTitle'
 import { PageShell } from '@/components/layout/PageShell'
 import { useSession } from '@/components/SessionProvider'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { withNextPath } from '@/lib/next-path'
 
 export default function SignedInLayout({ children }: { children: ReactNode }) {
-  const c = t()
+  const c = useCopy()
   const router = useRouter()
   const pathname = usePathname()
   const { loading, account } = useSession()
@@ -23,9 +24,12 @@ export default function SignedInLayout({ children }: { children: ReactNode }) {
       {account ? (
         children
       ) : (
-        <p className="text-[15px] text-aib-muted dark:text-aib-muted-dark">
-          {c.loading}
-        </p>
+        <>
+          <DocumentTitle title={c.loading} />
+          <p className="text-[0.9375rem] text-aib-muted dark:text-aib-muted-dark">
+            {c.loading}
+          </p>
+        </>
       )}
     </PageShell>
   )

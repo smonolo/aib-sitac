@@ -1,10 +1,9 @@
-import type { Metadata } from 'next'
-import { MessagePage } from '@/components/MessagePage'
-import { t } from '@/lib/i18n'
+'use client'
 
-export const metadata: Metadata = { title: '404 · AIB SITAC' }
+import { MessagePage } from '@/components/MessagePage'
+import { useCopy } from '@/components/LocaleProvider'
 
 export default function NotFoundPage() {
-  const c = t()
+  const c = useCopy()
   return <MessagePage title={c.pageNotFoundTitle} body={c.pageNotFoundBody} />
 }

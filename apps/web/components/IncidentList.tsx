@@ -10,9 +10,10 @@ import type {
 import { AppIcon } from '@/components/icons/app-icon'
 import { Pagination } from '@/components/Pagination'
 import { RoomSettingsDialog } from '@/components/RoomSettingsDialog'
-import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { formatTs } from '@/lib/storage'
 import { usePagedList } from '@/lib/use-paged-list'
 
@@ -31,7 +32,7 @@ export function IncidentList({
   load,
   manageable = false,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const list = usePagedList(load, PAGE_SIZE)
   const [managed, setManaged] = useState<SitacIncident | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -44,18 +45,18 @@ export function IncidentList({
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-label={title}>
+    <section className="flex flex-col gap-3" aria-label={title}>
       <Input
         type="search"
         value={list.search}
         onChange={e => list.setSearch(e.target.value)}
         placeholder={c.incidentsSearch}
         aria-label={c.incidentsSearch}
-        className="sm:max-w-80"
+        className="sm:max-w-72"
       />
       <div className="overflow-hidden rounded-aib bg-aib-surface dark:bg-aib-surface-dark">
         {list.loading ? (
-          <p className="p-3 text-[13px] text-aib-muted dark:text-aib-muted-dark">
+          <p className="p-3 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
             {c.loading}
           </p>
         ) : list.error ? (
@@ -63,7 +64,7 @@ export function IncidentList({
             {list.error}
           </p>
         ) : list.items.length === 0 ? (
-          <p className="p-3 text-[13px] text-aib-muted dark:text-aib-muted-dark">
+          <p className="p-3 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
             {empty}
           </p>
         ) : (
@@ -76,10 +77,10 @@ export function IncidentList({
                   className="aib-list-row min-w-0 flex-1 rounded-none"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-aib-fg dark:text-aib-fg-inverse">
+                    <span className="block truncate text-[0.9375rem] font-semibold text-aib-fg dark:text-aib-fg-inverse">
                       {incident.title}
                     </span>
-                    <span className="mt-0.5 block truncate text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+                    <span className="mt-0.5 block truncate text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
                       <time className="font-mono tracking-tight">
                         {formatTs(incident.createdAt)}
                       </time>
@@ -97,11 +98,8 @@ export function IncidentList({
                   ) : null}
                 </Link>
                 {manageable ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="mr-2 min-h-11 min-w-11"
+                  <IconButton
+                    className="mr-2"
                     aria-label={formatTemplate(c.accountManage, {
                       name: incident.title,
                     })}
@@ -111,7 +109,7 @@ export function IncidentList({
                     }}
                   >
                     <AppIcon name="settings" size={16} />
-                  </Button>
+                  </IconButton>
                 ) : null}
               </li>
             ))}

@@ -2,11 +2,11 @@
 
 import { AuthForm } from '@/components/account/AuthForm'
 import { setPasswordWithLink } from '@/lib/account-api'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { ACCOUNT_PATH } from '@/lib/next-path'
 
 export default function PasswordPage() {
-  const c = t()
+  const c = useCopy()
   return (
     <AuthForm
       title={c.newPasswordTitle}

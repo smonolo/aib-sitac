@@ -1,35 +1,17 @@
 import { MARK_PATH, MARK_VIEW_BOX } from '@/lib/brand/mark'
-import { cn } from '@/lib/utils'
 
-type Props = {
-  size: 'home' | 'sidebar'
-}
-
-export function BrandTitle({ size }: Props) {
-  const home = size === 'home'
+export function BrandTitle() {
   return (
-    <span
-      className={cn(
-        'flex items-center text-aib-fg dark:text-aib-fg-inverse',
-        home ? 'gap-2.5' : 'gap-2'
-      )}
-    >
+    <span className="flex items-center gap-2 text-aib-fg dark:text-aib-fg-inverse">
       <svg
         viewBox={MARK_VIEW_BOX}
         fill="currentColor"
-        className={cn('w-auto shrink-0', home ? 'h-6' : 'h-4.5')}
+        className="h-4.5 w-auto shrink-0"
         aria-hidden
       >
         <path d={MARK_PATH} />
       </svg>
-      <span
-        className={cn(
-          'font-bold tracking-[-0.4px]',
-          home ? 'text-[28px]' : 'text-[20px]'
-        )}
-      >
-        SITAC
-      </span>
+      <span className="text-[1.25rem] font-bold tracking-[-0.02em]">SITAC</span>
     </span>
   )
 }

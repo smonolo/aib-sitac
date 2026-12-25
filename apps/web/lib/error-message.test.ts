@@ -1,6 +1,8 @@
 import { ApiError, OFFLINE_STATUS } from './api'
 import { errorMessage } from './error-message'
-import { copy } from './i18n'
+import { copyFor } from './i18n'
+
+const copy = copyFor('it')
 
 describe('errorMessage', () => {
   test.each([

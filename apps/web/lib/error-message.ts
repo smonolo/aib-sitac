@@ -1,8 +1,8 @@
 import { ApiError, OFFLINE_STATUS } from './api'
-import { t } from './i18n'
+import { documentCopy } from './i18n'
 
 export function errorMessage(err: unknown): string {
-  const c = t()
+  const c = documentCopy()
   if (!(err instanceof ApiError)) return c.errorGeneric
   switch (err.status) {
     case OFFLINE_STATUS:

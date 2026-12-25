@@ -2,6 +2,7 @@ export type ThemePreference = 'system' | 'light' | 'dark'
 type ColorScheme = 'light' | 'dark'
 
 const THEME_KEY = 'aib-sitac-theme'
+const listeners = new Set<() => void>()
 
 export function readThemePreference(): ThemePreference {
   if (typeof window === 'undefined') return 'system'
@@ -13,7 +14,9 @@ export function readThemePreference(): ThemePreference {
 }
 
 function writeThemePreference(preference: ThemePreference): void {
-  window.localStorage.setItem(THEME_KEY, preference)
+  try {
+    window.localStorage.setItem(THEME_KEY, preference)
+  } catch {}
 }
 
 function systemColorScheme(): ColorScheme {
@@ -37,14 +40,12 @@ function applyColorScheme(scheme: ColorScheme): void {
 export function applyThemePreference(preference: ThemePreference): void {
   writeThemePreference(preference)
   applyColorScheme(resolveColorScheme(preference))
+  for (const listener of listeners) listener()
 }
 
-export function cycleThemePreference(
-  current: ThemePreference
-): ThemePreference {
-  if (current === 'system') return 'light'
-  if (current === 'light') return 'dark'
-  return 'system'
+export function subscribeThemePreference(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
-export const themeBootScript = `(function(){try{var k=${JSON.stringify(THEME_KEY)};var p=localStorage.getItem(k);if(p!=='light'&&p!=='dark'&&p!=='system')p='system';var dark=p==='dark'||(p!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);}catch(e){}})();`
+export const themeBootScript = `(function(){var m=window.matchMedia('(prefers-color-scheme: dark)');function a(){var p=null;try{p=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}document.documentElement.classList.toggle('dark',p==='dark'||(p!=='light'&&m.matches))}a();m.addEventListener('change',a)})();`

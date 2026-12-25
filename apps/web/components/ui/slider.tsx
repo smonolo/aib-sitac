@@ -7,6 +7,8 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  'aria-label': label,
+  'aria-valuetext': valueText,
   ...props
 }: SliderPrimitive.Root.Props) {
   const _values = Array.isArray(value)
@@ -40,6 +42,8 @@ function Slider({
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
+            aria-label={label}
+            aria-valuetext={valueText}
             className="relative block size-4 shrink-0 cursor-pointer rounded-full border border-aib-border-strong bg-aib-surface transition-opacity select-none after:absolute after:-inset-3.5 hover:opacity-70 active:opacity-70 disabled:pointer-events-none disabled:opacity-40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-aib-fg dark:border-aib-border-strong-dark dark:bg-aib-fg-inverse dark:has-focus-visible:outline-aib-fg-inverse"
           />
         ))}

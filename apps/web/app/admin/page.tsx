@@ -4,24 +4,26 @@ import { useCallback, useEffect, useState } from 'react'
 import type { AdminOverview } from '@aib-sitac/core'
 import { AdminIncidents } from '@/components/admin/AdminIncidents'
 import { AdminUsers } from '@/components/admin/AdminUsers'
+import { DocumentTitle } from '@/components/DocumentTitle'
 import { PageHeading, PageShell } from '@/components/layout/PageShell'
 import { MessagePage } from '@/components/MessagePage'
 import { accountErrorMessage } from '@/lib/account-error'
 import { getAdminOverview } from '@/lib/admin-api'
 import { isNotFoundError } from '@/lib/api'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { cn } from '@/lib/utils'
 
 type Tab = 'incidents' | 'users'
 
-function megabytes(bytes: number): string {
-  return (bytes / 1024 / 1024).toLocaleString('it-IT', {
+function megabytes(bytes: number, numberFormat: string): string {
+  return (bytes / 1024 / 1024).toLocaleString(numberFormat, {
     maximumFractionDigits: 1,
   })
 }
 
 export default function AdminPage() {
-  const c = t()
+  const c = useCopy()
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [tab, setTab] = useState<Tab>('incidents')
@@ -48,43 +50,45 @@ export default function AdminPage() {
   if (!overview) {
     return (
       <PageShell>
-        <p className="text-[15px] text-aib-muted dark:text-aib-muted-dark">
+        <DocumentTitle title={c.loading} />
+        <p className="text-[0.9375rem] text-aib-muted dark:text-aib-muted-dark">
           {c.loading}
         </p>
       </PageShell>
     )
   }
 
+  const { numberFormat } = c
   const figures = [
-    { label: c.adminUsers, value: overview.users.toLocaleString('it-IT') },
+    { label: c.adminUsers, value: overview.users.toLocaleString(numberFormat) },
     {
       label: c.adminIncidents,
-      value: overview.incidents.toLocaleString('it-IT'),
+      value: overview.incidents.toLocaleString(numberFormat),
     },
     {
       label: c.adminUnowned,
-      value: overview.unownedIncidents.toLocaleString('it-IT'),
+      value: overview.unownedIncidents.toLocaleString(numberFormat),
     },
     {
       label: c.adminStorage,
       value: formatTemplate(c.adminStorageOf, {
-        used: megabytes(overview.storageBytes),
-        total: megabytes(overview.storageLimitBytes),
+        used: megabytes(overview.storageBytes, numberFormat),
+        total: megabytes(overview.storageLimitBytes, numberFormat),
       }),
     },
   ]
 
   return (
     <PageShell>
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-6">
         <PageHeading title={c.adminTitle} />
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-aib-border-strong py-6 md:grid-cols-4 dark:border-aib-border-dark">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-aib-border-strong py-4 md:grid-cols-4 dark:border-aib-border-dark">
           {figures.map(figure => (
             <div key={figure.label} className="flex flex-col gap-1">
-              <dt className="text-[13px] text-aib-muted dark:text-aib-muted-dark">
+              <dt className="text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
                 {figure.label}
               </dt>
-              <dd className="text-[20px] font-bold tracking-[-0.4px]">
+              <dd className="text-[1.25rem] font-bold tracking-[-0.02em]">
                 {figure.value}
               </dd>
             </div>

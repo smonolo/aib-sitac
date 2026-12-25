@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
 import { signIn } from '@/lib/account-api'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { SUPPORT_EMAIL } from '@/lib/marketing'
 import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
 
 export function LoginPage({ nextPath }: { nextPath: string }) {
-  const c = t()
+  const c = useCopy()
   return (
     <AuthForm
       title={c.loginTitle}

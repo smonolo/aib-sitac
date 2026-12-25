@@ -1,0 +1,1 @@
+CREATE INDEX "incidents_created_at_idx" ON "aib_sitac"."incidents" USING btree ("created_at");

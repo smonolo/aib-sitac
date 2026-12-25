@@ -9,16 +9,14 @@ import { DoubleAltArrowLeftIcon } from '@solar-icons/react/linear/double-alt-arr
 import { DoubleAltArrowRightIcon } from '@solar-icons/react/linear/double-alt-arrow-right'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
+import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu'
 import { InfoCircleIcon } from '@solar-icons/react/linear/info-circle'
 import { LinkRoundIcon } from '@solar-icons/react/linear/link-round'
 import { LockIcon } from '@solar-icons/react/linear/lock'
-import { MonitorSmartphoneIcon } from '@solar-icons/react/linear/monitor-smartphone'
-import { MoonIcon } from '@solar-icons/react/linear/moon'
 import { NotesIcon } from '@solar-icons/react/linear/notes'
 import { QuestionCircleIcon } from '@solar-icons/react/linear/question-circle'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
-import { Sun2Icon } from '@solar-icons/react/linear/sun-2'
 import { UndoLeftRoundIcon } from '@solar-icons/react/linear/undo-left-round'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import type { ComponentType, SVGProps } from 'react'
@@ -26,6 +24,7 @@ import { cn } from '@/lib/utils'
 
 const ICONS = {
   close: CloseIcon,
+  globe: GlobalIcon,
   help: QuestionCircleIcon,
   lock: LockIcon,
   user: UserIcon,
@@ -34,9 +33,6 @@ const ICONS = {
   notes: NotesIcon,
   braces: BracesIcon,
   gallery: GalleryIcon,
-  devices: MonitorSmartphoneIcon,
-  sun: Sun2Icon,
-  moon: MoonIcon,
   chevronLeft: AltArrowLeftIcon,
   chevronRight: AltArrowRightIcon,
   chevronsLeft: DoubleAltArrowLeftIcon,

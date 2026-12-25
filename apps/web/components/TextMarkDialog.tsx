@@ -4,7 +4,7 @@ import { useRef, type FormEvent } from 'react'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -25,7 +25,7 @@ export function TextMarkDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const inputRef = useRef<HTMLInputElement>(null)
 
   const submit = (e: FormEvent) => {

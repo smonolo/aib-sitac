@@ -1,9 +1,9 @@
 'use client'
 
 import { MessagePage } from '@/components/MessagePage'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
-  const c = t()
+  const c = useCopy()
   return <MessagePage title={c.crashTitle} body={c.crashBody} onRetry={retry} />
 }

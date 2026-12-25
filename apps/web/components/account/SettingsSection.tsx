@@ -21,19 +21,25 @@ export function SettingsSection({
   return (
     <section
       aria-labelledby={titleId}
-      className="grid gap-4 border-t border-aib-border-strong py-8 md:grid-cols-2 md:gap-10 dark:border-aib-border-dark"
+      className="grid gap-4 border-t border-aib-border-strong py-6 md:grid-cols-2 md:gap-10 dark:border-aib-border-dark"
     >
       <div className="flex flex-col gap-1.5">
-        <h2 id={titleId} className="text-[20px] font-bold tracking-[-0.4px]">
+        <h2
+          id={titleId}
+          className="text-[1.0625rem] font-semibold tracking-[-0.02em]"
+        >
           {title}
         </h2>
         {hint ? (
-          <p className="max-w-md text-[15px] leading-normal text-aib-muted dark:text-aib-muted-dark">
+          <p className="max-w-md text-[0.875rem] leading-normal text-aib-muted dark:text-aib-muted-dark">
             {hint}
           </p>
         ) : null}
       </div>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form
+        onSubmit={onSubmit}
+        className="flex max-w-sm flex-col gap-4 md:w-full"
+      >
         {children}
         {error ? (
           <p className="aib-error" role="alert">
@@ -43,7 +49,7 @@ export function SettingsSection({
         {status ? (
           <p
             role="status"
-            className="text-[13px] text-aib-muted dark:text-aib-muted-dark"
+            className="text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark"
           >
             {status}
           </p>

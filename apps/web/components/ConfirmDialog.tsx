@@ -2,7 +2,7 @@
 
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -25,7 +25,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const c = t()
+  const c = useCopy()
 
   return (
     <AppDialog
@@ -35,7 +35,7 @@ export function ConfirmDialog({
       busy={busy}
       onClose={onCancel}
     >
-      <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+      <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
         {body}
       </p>
       {error ? (

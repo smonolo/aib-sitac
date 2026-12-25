@@ -16,21 +16,20 @@ import {
   deleteAdminUsers,
   listAdminUsers,
 } from '@/lib/admin-api'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { formatTs } from '@/lib/storage'
-
-const c = t()
-
-const DELETE: AdminBatchAction = {
-  label: c.adminDelete,
-  title: c.adminDeleteUsersTitle,
-  body: c.adminDeleteUsersBody,
-  run: deleteAdminUsers,
-}
 
 type SharedLink = { email: string; url: string; expiresAt: string }
 
 export function AdminUsers({ onChanged }: { onChanged: () => void }) {
+  const c = useCopy()
+  const deleteSelected: AdminBatchAction = {
+    label: c.adminDelete,
+    title: c.adminDeleteUsersTitle,
+    body: c.adminDeleteUsersBody,
+    run: deleteAdminUsers,
+  }
   const [link, setLink] = useState<SharedLink | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -101,7 +100,7 @@ export function AdminUsers({ onChanged }: { onChanged: () => void }) {
       render: user => (
         <button
           type="button"
-          className="aib-link pointer-coarse:min-h-11"
+          className="aib-link pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           onClick={() => void createLink(user)}
         >
           {c.adminPasswordLink}
@@ -119,7 +118,7 @@ export function AdminUsers({ onChanged }: { onChanged: () => void }) {
       ) : null}
       <AdminTable
         columns={columns}
-        actions={[DELETE]}
+        actions={[deleteSelected]}
         searchLabel={c.adminSearchUsers}
         itemName={user => user.email}
         load={listAdminUsers}
@@ -131,7 +130,7 @@ export function AdminUsers({ onChanged }: { onChanged: () => void }) {
         closeLabel={c.aboutClose}
         onClose={() => setLinkOpen(false)}
       >
-        <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+        <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
           {link
             ? formatTemplate(c.adminPasswordLinkBody, {
                 email: link.email,

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import type { SitacIncident } from '@aib-sitac/core'
+import { DocumentTitle } from '@/components/DocumentTitle'
 import { MessagePage } from '@/components/MessagePage'
 import { getIncident, getIncidentGate, isNotFoundError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
-import { t } from '@/lib/i18n'
+import { documentCopy } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import {
   classifyUnlockError,
   lockedIncidentStub,
@@ -16,13 +18,17 @@ import {
 } from '@/lib/room-access'
 import { clearPassphrase, readPassphrase, writePassphrase } from '@/lib/storage'
 
+function LoadingMap() {
+  return useCopy().loading
+}
+
 const SitacMap = dynamic(
   () => import('@/components/SitacMap').then(m => m.SitacMap),
   {
     ssr: false,
     loading: () => (
-      <div className="grid min-h-0 flex-1 place-items-center text-[13px] text-aib-muted dark:text-aib-muted-dark">
-        {t().loading}
+      <div className="grid min-h-0 flex-1 place-items-center text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
+        <LoadingMap />
       </div>
     ),
   }
@@ -31,7 +37,7 @@ const SitacMap = dynamic(
 export default function IncidentPage() {
   const params = useParams<{ id: string }>()
   const id = params.id
-  const c = t()
+  const c = useCopy()
   const [passphrase, setPassphrase] = useState<string | null>(null)
   const [incident, setIncident] = useState<SitacIncident | null>(null)
   const [locked, setLocked] = useState(false)
@@ -45,11 +51,11 @@ export default function IncidentPage() {
   const enterLocked = useCallback(() => {
     clearPassphrase(id)
     setPassphrase(null)
-    setIncident(lockedIncidentStub(id, c.roomLockedTitle))
+    setIncident(lockedIncidentStub(id, documentCopy().roomLockedTitle))
     setLocked(true)
     setUnlockError(null)
     setError(null)
-  }, [c.roomLockedTitle, id])
+  }, [id])
 
   useEffect(() => {
     let cancelled = false
@@ -118,7 +124,8 @@ export default function IncidentPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-0 flex-1 place-items-center text-[15px] text-aib-muted dark:text-aib-muted-dark">
+      <div className="grid min-h-0 flex-1 place-items-center text-[0.9375rem] text-aib-muted dark:text-aib-muted-dark">
+        <DocumentTitle title={c.roomInfo} />
         {c.loading}
       </div>
     )
@@ -139,17 +146,20 @@ export default function IncidentPage() {
   }
 
   return (
-    <SitacMap
-      incident={incident}
-      passphrase={passphrase}
-      locked={locked}
-      unlockBusy={unlockBusy}
-      unlockError={unlockError}
-      onUnlock={pass => void handleUnlock(pass)}
-      onIncidentChange={setIncident}
-      onPassphraseChange={setPassphrase}
-      onAccessDenied={enterLocked}
-      onRoomGone={() => setMissing(true)}
-    />
+    <>
+      <DocumentTitle title={incident.title} />
+      <SitacMap
+        incident={incident}
+        passphrase={passphrase}
+        locked={locked}
+        unlockBusy={unlockBusy}
+        unlockError={unlockError}
+        onUnlock={pass => void handleUnlock(pass)}
+        onIncidentChange={setIncident}
+        onPassphraseChange={setPassphrase}
+        onAccessDenied={enterLocked}
+        onRoomGone={() => setMissing(true)}
+      />
+    </>
   )
 }

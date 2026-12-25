@@ -3,10 +3,10 @@
 import { IncidentsPage } from '@/components/IncidentsPage'
 import { PageShell } from '@/components/layout/PageShell'
 import { listIncidents } from '@/lib/api'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 export default function HomePage() {
-  const c = t()
+  const c = useCopy()
   return (
     <PageShell>
       <IncidentsPage

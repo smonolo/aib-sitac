@@ -36,7 +36,7 @@ import { AppIcon } from '@/components/icons/app-icon'
 import { MarkInfoDialog } from '@/components/MarkInfoDialog'
 import { RoomSettingsDialog } from '@/components/RoomSettingsDialog'
 import { TextMarkDialog } from '@/components/TextMarkDialog'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { PreferencesDialog } from '@/components/PreferencesDialog'
 import { UnlockPassphraseDialog } from '@/components/UnlockPassphraseDialog'
 import { useSession } from '@/components/SessionProvider'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -51,12 +51,8 @@ import {
   isPassphraseError,
   listEvents,
 } from '@/lib/api'
-import {
-  drawHintForGeometry,
-  formatStepOf,
-  geometryKindLabel,
-  t,
-} from '@/lib/i18n'
+import { drawHintForGeometry, geometryKindLabel, type Copy } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { BASEMAP_STYLE, currentBasemapTone } from '@/lib/map-basemap'
 import {
   draftToDisplayGeoJson,
@@ -97,8 +93,8 @@ const INITIAL_MARKS_VIEW = {
   animate: false,
 }
 
-const FLOATING_BAR_BOTTOM =
-  'calc(max(0.5rem, env(safe-area-inset-bottom)) + 2rem)'
+const FLOATING_BAR_CLASS =
+  'pointer-events-none absolute inset-x-0 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+2.75rem)] z-10 flex justify-center px-3 min-[440px]:bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+2rem)]'
 
 type ActiveTool = 'select' | SymbolId
 type DrawMode = 'idle' | 'drawing'
@@ -112,11 +108,28 @@ function primaryFontFamily(): string {
   return first.replace(/["']/g, '').trim()
 }
 
-const ACTION_LABELS: Record<MarkAction, string> = {
-  add: t().timelineAdded,
-  move: t().timelineMoved,
-  edit: t().timelineEdited,
-  remove: t().timelineRemoved,
+function actionLabels(c: Copy): Record<MarkAction, string> {
+  return {
+    add: c.timelineAdded,
+    move: c.timelineMoved,
+    edit: c.timelineEdited,
+    remove: c.timelineRemoved,
+  }
+}
+
+function setMapLabels(map: MapLibreMap, c: Copy): void {
+  map.getCanvas().setAttribute('aria-label', c.mapLabel)
+  for (const [button, label] of [
+    ['zoom-in', c.zoomIn],
+    ['zoom-out', c.zoomOut],
+    ['compass', c.resetNorth],
+  ] as const) {
+    const element = map
+      .getContainer()
+      .querySelector(`.maplibregl-ctrl-${button}`)
+    element?.setAttribute('aria-label', label)
+    element?.setAttribute('title', label)
+  }
 }
 
 type Props = {
@@ -144,7 +157,7 @@ export function SitacMap({
   onAccessDenied,
   onRoomGone,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const router = useRouter()
   const onRoomGoneRef = useRef(onRoomGone)
   onRoomGoneRef.current = onRoomGone
@@ -163,6 +176,8 @@ export function SitacMap({
     zoom: Math.min(incident.zoom, 19),
   })
   const [events, setEvents] = useState<SitacEvent[]>([])
+  const knownEventsRef = useRef(0)
+  knownEventsRef.current = events.length
   const [scrubTs, setScrubTs] = useState<string | null>(null)
   const [tool, setTool] = useState<ActiveTool>('select')
   const [drawCoords, setDrawCoords] = useState<LonLat[]>([])
@@ -197,6 +212,9 @@ export function SitacMap({
   const accountRef = useRef(account)
   accountRef.current = account
   const [menuOpen, setMenuOpen] = useState(false)
+  const [preferencesOpen, setPreferencesOpen] = useState(false)
+  const menuCloseRef = useRef<HTMLButtonElement>(null)
+  const menuOpenRef = useRef<HTMLButtonElement>(null)
   const actorWaitersRef = useRef<Array<(name: string | null) => void>>([])
   const urlStepAppliedRef = useRef(false)
   const initialMarksFramedRef = useRef(false)
@@ -246,8 +264,8 @@ export function SitacMap({
   )
   const markEvents = useMemo(() => listMarkEvents(events), [events])
   const markSummaries = useMemo(
-    () => summarizeMarkEvents(markEvents, c.timelineUnknownMark),
-    [markEvents, c.timelineUnknownMark]
+    () => summarizeMarkEvents(markEvents, c.timelineUnknownMark, c.symbolLabel),
+    [markEvents, c.timelineUnknownMark, c.symbolLabel]
   )
   const scrubIndex = useMemo(
     () => markScrubIndex(markEvents, scrubTs),
@@ -280,9 +298,10 @@ export function SitacMap({
 
   const refresh = useCallback(async () => {
     if (lockedRef.current) return
-    const list = await listEvents(incident.id, passphrase)
+    const known = knownEventsRef.current
+    const list = await listEvents(incident.id, passphrase, known)
     if (lockedRef.current) return
-    setEvents(list)
+    if (known === 0 || list.length > 0) setEvents(list)
     setEventsReady(true)
   }, [incident.id, passphrase])
 
@@ -350,14 +369,19 @@ export function SitacMap({
   useEffect(() => {
     if (locked) return
     if (passphrase) {
-      const id = window.setInterval(() => {
-        if (lockedRef.current) return
+      const poll = () => {
+        if (lockedRef.current || document.hidden) return
         refresh().catch(err => {
           if (isAccessLost(err)) onAccessDeniedRef.current?.()
           else if (isNotFoundError(err)) onRoomGoneRef.current?.()
         })
-      }, 4000)
-      return () => window.clearInterval(id)
+      }
+      const id = window.setInterval(poll, 4000)
+      document.addEventListener('visibilitychange', poll)
+      return () => {
+        window.clearInterval(id)
+        document.removeEventListener('visibilitychange', poll)
+      }
     }
     let stopped = false
     const es = new EventSource(eventsStreamUrl(incident.id))
@@ -370,7 +394,7 @@ export function SitacMap({
         )
       } catch {}
     }
-    es.onerror = () => {
+    const resync = () => {
       if (stopped || lockedRef.current) return
       void refresh().catch(err => {
         if (stopped) return
@@ -382,6 +406,8 @@ export function SitacMap({
         else onAccessDeniedRef.current?.()
       })
     }
+    es.onopen = resync
+    es.onerror = resync
     return () => {
       stopped = true
       es.close()
@@ -412,12 +438,6 @@ export function SitacMap({
         zoom: view.zoom,
         maxZoom: 22,
         attributionControl: { compact: false },
-        locale: {
-          'Map.Title': c.mapLabel,
-          'NavigationControl.ZoomIn': c.zoomIn,
-          'NavigationControl.ZoomOut': c.zoomOut,
-          'NavigationControl.ResetBearing': c.resetNorth,
-        },
         canvasContextAttributes: { preserveDrawingBuffer: true },
       })
       map = instance
@@ -453,7 +473,12 @@ export function SitacMap({
       setMapReady(false)
       if (containerRef.current) containerRef.current.innerHTML = ''
     }
-  }, [c.mapLabel, c.resetNorth, c.zoomIn, c.zoomOut])
+  }, [])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (mapReady && map) setMapLabels(map, c)
+  }, [c, mapReady])
 
   useEffect(() => {
     const map = mapRef.current
@@ -1036,19 +1061,23 @@ export function SitacMap({
     if (symbol) {
       return {
         symbolId: symbol.id,
-        title: symbol.label,
-        kindLabel: geometryKindLabel(symbol.geometry),
+        title: c.symbolLabel[symbol.id],
+        kindLabel: geometryKindLabel(c, symbol.geometry),
         purpose: c.symbolPurpose[symbol.id],
-        howTo: drawHintForGeometry(symbol.geometry),
+        howTo: drawHintForGeometry(c, symbol.geometry),
       }
     }
     if (selectMode && selectedSymbol && selectedFeature) {
       const label =
-        selectedFeature.properties.label?.trim() || selectedSymbol.label
+        selectedFeature.properties.label?.trim() ||
+        c.symbolLabel[selectedSymbol.id]
       return {
         symbolId: selectedSymbol.id,
         title: label,
-        kindLabel: geometryKindLabel(selectedFeature.properties.geometryKind),
+        kindLabel: geometryKindLabel(
+          c,
+          selectedFeature.properties.geometryKind
+        ),
         purpose: c.symbolPurpose[selectedSymbol.id],
         howTo: moveMode ? c.moveHint : c.selectedMarkHow,
       }
@@ -1062,19 +1091,7 @@ export function SitacMap({
       }
     }
     return null
-  }, [
-    c.moveHint,
-    c.selectTool,
-    c.selectToolHow,
-    c.selectToolPurpose,
-    c.selectedMarkHow,
-    c.symbolPurpose,
-    moveMode,
-    selectMode,
-    selectedFeature,
-    selectedSymbol,
-    symbol,
-  ])
+  }, [c, moveMode, selectMode, selectedFeature, selectedSymbol, symbol])
 
   useEffect(() => {
     setMarkInfoOpen(false)
@@ -1088,6 +1105,7 @@ export function SitacMap({
     settingsOpen ||
     actorOpen ||
     aboutOpen ||
+    preferencesOpen ||
     exportOpen ||
     markInfoOpen ||
     deleteConfirmOpen ||
@@ -1107,6 +1125,13 @@ export function SitacMap({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [cancelDraw, cancelMove, dialogOpen, drawing, menuOpen, moveMode])
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const opener = menuOpenRef.current
+    menuCloseRef.current?.focus()
+    return () => opener?.focus()
+  }, [menuOpen])
+
   const showMarkControls =
     !locked &&
     live &&
@@ -1120,7 +1145,7 @@ export function SitacMap({
       {menuOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-30 bg-aib-fg/40 md:hidden dark:bg-aib-canvas-inverse/70"
+          className="fixed inset-0 z-30 bg-black/50 md:hidden"
           aria-label={c.menuClose}
           onClick={() => setMenuOpen(false)}
         />
@@ -1129,10 +1154,10 @@ export function SitacMap({
       <aside
         id="sitac-room-menu"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[min(100%,20rem)] max-w-full flex-col overflow-hidden bg-aib-surface shadow-lg transition-transform duration-200 ease-out md:relative md:inset-auto md:z-auto md:w-72 md:max-w-none md:translate-x-0 md:rounded-aib md:shadow-lg dark:bg-aib-surface-dark',
+          'fixed inset-y-0 left-0 z-40 flex w-[min(100%,20rem)] max-w-full flex-col overflow-hidden bg-aib-surface shadow-lg duration-200 ease-out md:relative md:inset-auto md:z-auto md:w-64 md:max-w-none md:translate-x-0 md:rounded-aib md:shadow-lg lg:w-72 dark:bg-aib-surface-dark short:overflow-y-auto',
           menuOpen
-            ? 'translate-x-0'
-            : '-translate-x-full max-md:pointer-events-none md:translate-x-0'
+            ? 'translate-x-0 transition-[translate]'
+            : '-translate-x-full transition-[translate,visibility] max-md:invisible md:translate-x-0'
         )}
         style={{
           paddingTop: 'env(safe-area-inset-top)',
@@ -1143,21 +1168,19 @@ export function SitacMap({
         <div className="flex shrink-0 items-center gap-2 border-b border-aib-border p-3 dark:border-aib-border-dark">
           <Link
             href="/"
-            className="flex min-w-0 flex-1 items-center gap-2 no-underline transition-opacity hover:opacity-70"
+            className="flex min-h-9 min-w-0 flex-1 items-center rounded-aib-sm px-1 pointer-coarse:min-h-11"
             aria-label={c.homeAria}
           >
-            <BrandTitle size="sidebar" />
+            <BrandTitle />
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="shrink-0 text-aib-muted md:hidden dark:text-aib-muted-dark"
+          <IconButton
+            ref={menuCloseRef}
+            className="md:hidden"
             aria-label={c.menuClose}
             onClick={() => setMenuOpen(false)}
           >
-            <AppIcon name="close" size={16} />
-          </Button>
+            <AppIcon name="close" size={20} />
+          </IconButton>
         </div>
 
         <section
@@ -1165,9 +1188,9 @@ export function SitacMap({
           aria-label={c.roomInfo}
         >
           <div className="flex items-center gap-2">
-            <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-aib-fg dark:text-aib-fg-inverse">
+            <h1 className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] leading-snug font-semibold wrap-anywhere text-aib-fg dark:text-aib-fg-inverse">
               {incident.title}
-            </h2>
+            </h1>
             {incident.hasPassphrase ? (
               <span
                 className="inline-flex text-aib-muted dark:text-aib-muted-dark"
@@ -1180,9 +1203,10 @@ export function SitacMap({
           </div>
         </section>
 
-        <div className="min-h-0 flex-1 overflow-hidden p-3">
+        <div className="min-h-0 flex-1 overflow-hidden p-3 short:flex-none">
           <div
-            className="flex max-h-full flex-col overflow-y-auto rounded-aib-sm bg-aib-canvas dark:bg-aib-canvas-inverse"
+            className="aib-scroll-hint flex max-h-full flex-col overflow-y-auto overscroll-contain rounded-aib-sm"
+            role="group"
             aria-label={c.palette}
           >
             <div className="flex flex-col gap-0.5 p-1.5">
@@ -1205,6 +1229,7 @@ export function SitacMap({
                 <SymbolToolButton
                   key={s.id}
                   symbol={s}
+                  label={c.symbolLabel[s.id]}
                   active={tool === s.id}
                   disabled={locked || !live}
                   onSelect={selectSymbolTool}
@@ -1216,6 +1241,7 @@ export function SitacMap({
                 <SymbolToolButton
                   key={s.id}
                   symbol={s}
+                  label={c.symbolLabel[s.id]}
                   active={tool === s.id}
                   disabled={locked || !live}
                   onSelect={selectSymbolTool}
@@ -1291,7 +1317,13 @@ export function SitacMap({
                 </span>
               </Button>
             )}
-            <ThemeToggle />
+            <IconButton
+              aria-label={c.preferences}
+              title={c.preferences}
+              onClick={() => setPreferencesOpen(true)}
+            >
+              <AppIcon name="globe" size={18} />
+            </IconButton>
           </div>
         </div>
       </aside>
@@ -1304,12 +1336,13 @@ export function SitacMap({
           />
 
           <Button
+            ref={menuOpenRef}
             type="button"
             variant="secondary"
             size="sm"
             className={cn(
               'absolute top-[max(0.75rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 size-11 rounded-aib p-0 shadow-lg md:hidden [&_svg]:size-5',
-              menuOpen && 'hidden'
+              menuOpen && 'invisible'
             )}
             aria-label={c.menuOpen}
             aria-expanded={menuOpen}
@@ -1350,6 +1383,12 @@ export function SitacMap({
                 </button>
                 <Slider
                   className="mx-2 min-w-0 flex-1 @min-[40rem]:w-44 @min-[40rem]:flex-none"
+                  aria-label={c.timeline}
+                  aria-valuetext={
+                    currentMarkSummary
+                      ? `${scrubIndex + 1}/${markEvents.length} · ${currentMarkSummary.label}`
+                      : c.noEvents
+                  }
                   min={0}
                   max={Math.max(markEvents.length - 1, 1)}
                   value={[scrubIndex]}
@@ -1409,24 +1448,22 @@ export function SitacMap({
                     <TimelineMarkText
                       label={currentMarkSummary.label}
                       time={formatTs(currentMarkSummary.ts)}
-                      action={ACTION_LABELS[currentMarkSummary.action]}
+                      action={actionLabels(c)[currentMarkSummary.action]}
                       actor={currentMarkSummary.actorLabel}
                     />
                   </>
                 ) : (
-                  <span className="min-w-0 flex-1 text-[12px] leading-tight text-aib-muted dark:text-aib-muted-dark">
+                  <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight text-aib-muted dark:text-aib-muted-dark">
                     {eventsReady || locked ? c.noEvents : c.loading}
                   </span>
                 )}
-                <p className="shrink-0 text-right font-mono text-[12px] text-aib-muted tabular-nums dark:text-aib-muted-dark">
-                  {formatStepOf(
-                    markEvents.length === 0 ? 0 : scrubIndex + 1,
-                    markEvents.length
-                  )}
+                <p className="shrink-0 text-right font-mono text-[0.8125rem] text-aib-muted tabular-nums dark:text-aib-muted-dark">
+                  {markEvents.length === 0 ? 0 : scrubIndex + 1}/
+                  {markEvents.length}
                 </p>
               </div>
             </div>
-            <p className="-ml-13 max-w-full self-start rounded-aib-sm border border-aib-border bg-aib-surface px-2.5 py-1 text-center text-[12px] leading-snug font-semibold text-aib-fg shadow-lg md:ml-0 md:self-center dark:border-aib-border-dark dark:bg-aib-surface-dark dark:text-aib-fg-inverse">
+            <p className="-ml-13 max-w-full self-start rounded-aib-sm border border-aib-border bg-aib-surface px-2.5 py-1 text-center text-[0.8125rem] leading-snug font-semibold text-aib-fg shadow-lg md:ml-0 md:self-center dark:border-aib-border-dark dark:bg-aib-surface-dark dark:text-aib-fg-inverse">
               {c.testNoticeShort}
             </p>
             {error ? (
@@ -1434,32 +1471,28 @@ export function SitacMap({
                 className="pointer-events-auto -ml-13 flex max-w-full items-center gap-1 self-start rounded-aib-sm border border-aib-brand bg-aib-surface py-1 pr-1 pl-3 shadow-lg md:ml-0 md:max-w-full md:self-center dark:bg-aib-surface-dark"
                 role="alert"
               >
-                <p className="min-w-0 text-[13px] leading-snug font-medium">
+                <p className="min-w-0 text-[0.8125rem] leading-snug font-medium">
                   {error}
                 </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
+                <IconButton
                   aria-label={c.errorClose}
                   onClick={() => setError(null)}
                 >
                   <AppIcon name="close" size={16} />
-                </Button>
+                </IconButton>
               </div>
             ) : null}
           </div>
 
           {!live && !locked ? (
-            <div
-              className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
-              style={{ bottom: FLOATING_BAR_BOTTOM }}
-            >
+            <div className={FLOATING_BAR_CLASS}>
               <div
                 className="pointer-events-auto flex max-w-full items-center gap-3 rounded-aib border border-aib-border bg-aib-surface py-1.5 pr-2 pl-4 shadow-lg dark:border-aib-border-dark dark:bg-aib-surface-dark"
                 role="status"
               >
-                <p className="text-[13px] font-semibold">{c.viewingPast}</p>
+                <p className="text-[0.8125rem] font-semibold">
+                  {c.viewingPast}
+                </p>
                 <Button
                   size="sm"
                   onClick={() => goToMarkStep(markEvents.length - 1)}
@@ -1471,10 +1504,7 @@ export function SitacMap({
           ) : null}
 
           {showMarkControls ? (
-            <div
-              className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
-              style={{ bottom: FLOATING_BAR_BOTTOM }}
-            >
+            <div className={FLOATING_BAR_CLASS}>
               <div
                 className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-aib border border-aib-border bg-aib-surface px-2.5 py-1.5 shadow-lg dark:border-aib-border-dark dark:bg-aib-surface-dark"
                 role="region"
@@ -1498,14 +1528,13 @@ export function SitacMap({
                         {markInfo.icon}
                       </span>
                     ) : null}
-                    <span className="max-w-[9rem] truncate text-[13px] font-semibold text-aib-fg sm:max-w-[12rem] dark:text-aib-fg-inverse">
+                    <span className="max-w-[9rem] truncate text-[0.8125rem] font-semibold text-aib-fg sm:max-w-[12rem] dark:text-aib-fg-inverse">
                       {markInfo.title}
                     </span>
                     <IconButton
                       aria-label={c.markInfoOpen}
                       aria-expanded={markInfoOpen}
                       onClick={() => setMarkInfoOpen(true)}
-                      className="size-9 [&_svg]:size-4"
                     >
                       <AppIcon name="info" size={16} />
                     </IconButton>
@@ -1524,7 +1553,6 @@ export function SitacMap({
                       aria-label={c.undoPoint}
                       title={c.undoPoint}
                       onClick={undoLastPoint}
-                      className="size-9 rounded-aib-sm [&_svg]:size-4"
                     >
                       <AppIcon name="undo" size={16} />
                     </IconButton>
@@ -1632,7 +1660,8 @@ export function SitacMap({
           open={deleteConfirmOpen && selectedId != null}
           markLabel={
             selectMode && selectedSymbol && selectedFeature
-              ? selectedFeature.properties.label?.trim() || selectedSymbol.label
+              ? selectedFeature.properties.label?.trim() ||
+                c.symbolLabel[selectedSymbol.id]
               : undefined
           }
           onCancel={() => setDeleteConfirmOpen(false)}
@@ -1681,6 +1710,10 @@ export function SitacMap({
           }}
         />
         <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+        <PreferencesDialog
+          open={preferencesOpen}
+          onClose={() => setPreferencesOpen(false)}
+        />
         <ExportDialog
           open={exportOpen && !locked}
           busy={exportBusy}
@@ -1738,7 +1771,7 @@ function TimelineMarkText({
 
   return (
     <span className="min-w-0 flex-1 overflow-hidden leading-tight" title={tip}>
-      <span className="flex gap-1.5 text-[12px]">
+      <span className="flex gap-1.5 text-[0.8125rem]">
         <span
           ref={labelRef}
           className="min-w-0 truncate font-semibold text-aib-fg dark:text-aib-fg-inverse"
@@ -1749,7 +1782,7 @@ function TimelineMarkText({
           {action}
         </span>
       </span>
-      <span className="flex gap-1.5 text-[11px] text-aib-muted dark:text-aib-muted-dark">
+      <span className="flex gap-1.5 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
         <time className="shrink-0 font-mono tracking-tight">{time}</time>
         <span ref={actorRef} className="min-w-0 truncate">
           {actor}
@@ -1761,11 +1794,13 @@ function TimelineMarkText({
 
 function SymbolToolButton({
   symbol,
+  label,
   active,
   disabled = false,
   onSelect,
 }: {
   symbol: (typeof SYMBOL_CATALOG)[number]
+  label: string
   active: boolean
   disabled?: boolean
   onSelect: (id: SymbolId) => void
@@ -1787,7 +1822,7 @@ function SymbolToolButton({
         sidebar
         active={active}
       />
-      <span className="min-w-0 flex-1 truncate">{symbol.label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
     </button>
   )
 }

@@ -4,6 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant short (@media (max-height: 30rem));
+
 @theme inline {
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
@@ -30,8 +32,8 @@
   --color-aib-track-idle-dark: #d4d4d4;
   --color-aib-placeholder: #737373;
   --color-aib-placeholder-dark: #a3a3a3;
-  --color-aib-field: #8a8a8a;
-  --color-aib-field-dark: #737373;
+  --color-aib-field: #d4d4d4;
+  --color-aib-field-dark: #404040;
   --color-aib-selection: #525252;
   --color-aib-selection-dark: #a3a3a3;
   --color-aib-brand: #af2525;
@@ -122,12 +124,10 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-aib-fg dark:outline-aib-fg-inverse;
   }
-  html,
-  body {
-    height: 100%;
-  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']),
@@ -144,43 +144,83 @@
   select:disabled {
     cursor: not-allowed;
   }
+
+  @media (forced-colors: active) {
+    [aria-current],
+    [aria-pressed='true'],
+    label:has(:checked) {
+      outline: 1px solid !important;
+    }
+    :focus-visible {
+      outline: 3px solid Highlight !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {
   .aib-link {
-    @apply text-aib-fg underline underline-offset-2 transition-opacity hover:opacity-70 dark:text-aib-fg-inverse;
+    @apply rounded-sm text-aib-fg underline underline-offset-2 transition-opacity hover:opacity-70 dark:text-aib-fg-inverse;
   }
 
   .aib-quiet-btn {
-    @apply min-h-9 cursor-pointer rounded-aib-sm px-2.5 text-[13px] font-medium text-aib-track-idle transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark pointer-coarse:min-h-11;
+    @apply inline-flex min-h-9 cursor-pointer touch-manipulation items-center justify-center rounded-aib-sm px-2.5 text-[0.8125rem] font-semibold text-aib-muted transition-colors hover:text-aib-fg disabled:pointer-events-none disabled:opacity-40 dark:text-aib-muted-dark dark:hover:text-aib-fg-inverse pointer-coarse:min-h-11;
   }
 
   .aib-step-btn {
-    @apply flex size-9 shrink-0 items-center justify-center rounded-aib-sm text-aib-track-idle transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark pointer-coarse:h-11 min-[380px]:pointer-coarse:w-11;
+    @apply flex size-9 shrink-0 touch-manipulation items-center justify-center rounded-aib-sm text-aib-track-idle transition-colors hover:bg-aib-surface-muted hover:text-aib-fg disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark dark:hover:bg-aib-surface-muted-dark dark:hover:text-aib-fg-inverse pointer-coarse:h-11 min-[380px]:pointer-coarse:w-11;
   }
 
   .aib-tool-btn {
-    @apply flex min-h-9 cursor-pointer items-center gap-2 rounded-aib-sm px-2.5 text-left text-[13px] font-medium transition-opacity disabled:pointer-events-none disabled:opacity-40 pointer-coarse:min-h-11;
+    @apply flex min-h-9 cursor-pointer touch-manipulation items-center gap-2 rounded-aib-sm px-2.5 text-left text-[0.875rem] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40 pointer-coarse:min-h-11;
   }
 
   .aib-tool-btn-idle {
-    @apply text-aib-track-idle hover:opacity-70 dark:text-aib-track-idle-dark;
+    @apply text-aib-track-idle hover:bg-aib-surface-muted hover:text-aib-fg dark:text-aib-track-idle-dark dark:hover:bg-aib-surface-muted-dark dark:hover:text-aib-fg-inverse;
   }
 
   .aib-tool-btn-active {
     @apply bg-aib-fg text-aib-fg-inverse dark:bg-aib-fg-inverse dark:text-aib-fg;
   }
 
+  .aib-scroll-hint {
+    --scroll-surface: var(--color-aib-canvas);
+    background:
+      linear-gradient(var(--scroll-surface), var(--scroll-surface)) bottom /
+        100% 1.5rem no-repeat local,
+      linear-gradient(transparent, rgb(0 0 0 / 0.18)) bottom / 100% 1rem
+        no-repeat scroll,
+      var(--scroll-surface);
+  }
+
+  .aib-scroll-hint:is(.dark *) {
+    --scroll-surface: var(--color-aib-canvas-inverse);
+    background:
+      linear-gradient(var(--scroll-surface), var(--scroll-surface)) bottom /
+        100% 1.5rem no-repeat local,
+      linear-gradient(transparent, rgb(255 255 255 / 0.18)) bottom / 100% 1rem
+        no-repeat scroll,
+      var(--scroll-surface);
+  }
+
   .aib-list-row {
-    @apply flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-opacity hover:opacity-70 focus-visible:-outline-offset-2;
+    @apply flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-aib-surface-muted/50 focus-visible:-outline-offset-2 dark:hover:bg-aib-surface-muted-dark/60;
   }
 
   .aib-error {
-    @apply border-l-2 border-aib-brand pl-2.5 text-[13px] leading-snug font-medium text-aib-fg dark:text-aib-fg-inverse;
+    @apply border-l-2 border-aib-brand pl-2.5 text-[0.8125rem] leading-snug font-medium text-aib-fg dark:text-aib-fg-inverse;
   }
 
   .aib-dialog-backdrop {
-    @apply fixed inset-0 z-50 bg-aib-fg/40 dark:bg-aib-canvas-inverse/70;
+    @apply fixed inset-0 z-50 bg-black/50;
   }
 
   .aib-dialog-viewport {
@@ -189,11 +229,11 @@
   }
 
   .aib-dialog-panel {
-    @apply flex max-h-[min(90dvh,40rem)] w-full max-w-sm flex-col gap-5 overflow-y-auto rounded-aib bg-aib-surface p-5 text-aib-fg shadow-lg outline-none sm:p-6 dark:bg-aib-surface-dark dark:text-aib-fg-inverse;
+    @apply flex max-h-[min(90dvh,40rem)] w-full max-w-sm flex-col gap-4 overflow-y-auto overscroll-contain rounded-aib bg-aib-surface p-5 text-aib-fg shadow-lg outline-none dark:bg-aib-surface-dark dark:text-aib-fg-inverse;
   }
 
   .aib-dialog-title {
-    @apply truncate text-[15px] font-semibold text-aib-fg dark:text-aib-fg-inverse;
+    @apply text-[1.0625rem] leading-snug font-semibold wrap-anywhere text-aib-fg dark:text-aib-fg-inverse;
   }
 }
 
@@ -217,9 +257,9 @@
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--card) 85%, transparent);
   color: var(--card-foreground);
-  font-family: inherit;
-  font-size: 0.625rem;
-  line-height: 0.875rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  line-height: 1rem;
 }
 
 .maplibregl-map .maplibregl-ctrl-attrib a {

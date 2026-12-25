@@ -1,11 +1,15 @@
-const BRAND_URL = 'https://aib.smnl.dev'
-const MARKETING_ORIGIN = `${BRAND_URL}/sitac`
+import type { Locale } from './locale'
 
-export const MARKETING_URLS = {
-  brand: BRAND_URL,
-  guide: `${MARKETING_ORIGIN}/guide`,
-  privacy: `${MARKETING_ORIGIN}/privacy`,
-  terms: `${MARKETING_ORIGIN}/terms`,
-} as const
+const BRAND_URL = 'https://aib.smnl.dev'
+
+export function marketingUrls(locale: Locale) {
+  const brand = locale === 'en' ? `${BRAND_URL}/en` : BRAND_URL
+  return {
+    brand,
+    guide: `${brand}/sitac/guide`,
+    privacy: `${brand}/sitac/privacy`,
+    terms: `${brand}/sitac/terms`,
+  }
+}
 
 export const SUPPORT_EMAIL = 'stefano@smnl.dev'

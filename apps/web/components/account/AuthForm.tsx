@@ -13,7 +13,7 @@ import { useSession } from '@/components/SessionProvider'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { signInErrorMessage } from '@/lib/account-error'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   title: string
@@ -44,7 +44,7 @@ export function AuthForm({
   submit,
   children,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const router = useRouter()
   const { account, setAccount } = useSession()
   const [fullName, setFullName] = useState('')
@@ -82,7 +82,7 @@ export function AuthForm({
       <PageHeading title={title} lead={lead} />
       <form
         onSubmit={e => void onSubmit(e)}
-        className="mt-8 flex max-w-md flex-col gap-4"
+        className="mt-6 flex max-w-sm flex-col gap-4"
       >
         {withName ? (
           <Field
@@ -129,11 +129,15 @@ export function AuthForm({
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={busy || alreadySignedIn}>
+        <Button
+          type="submit"
+          className="sm:self-start"
+          disabled={busy || alreadySignedIn}
+        >
           {busy ? c.loading : submitLabel}
         </Button>
         {children ? (
-          <div className="flex flex-col gap-2 text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          <div className="flex flex-col gap-2 text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
             {children}
           </div>
         ) : null}

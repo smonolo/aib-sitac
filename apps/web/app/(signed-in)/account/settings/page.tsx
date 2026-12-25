@@ -22,7 +22,8 @@ import {
   accountErrorMessage,
   passwordCheckErrorMessage,
 } from '@/lib/account-error'
-import { formatTemplate, t } from '@/lib/i18n'
+import { formatTemplate } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { useSubmit } from '@/lib/use-submit'
 
 function leaveAccount() {
@@ -30,9 +31,9 @@ function leaveAccount() {
 }
 
 export default function SettingsPage() {
-  const c = t()
+  const c = useCopy()
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       <PageHeading title={c.settingsTitle} />
       <div>
         <NameSection />
@@ -45,7 +46,7 @@ export default function SettingsPage() {
 }
 
 function NameSection() {
-  const c = t()
+  const c = useCopy()
   const { account, setAccount } = useSession()
   const savedName = account?.fullName ?? ''
   const [fullName, setFullName] = useState(savedName)
@@ -73,6 +74,7 @@ function NameSection() {
         maxLength={FULL_NAME_MAX_LENGTH}
       />
       <Button
+        className="sm:self-start"
         type="submit"
         disabled={form.busy || !changed || !fullName.trim()}
       >
@@ -83,7 +85,7 @@ function NameSection() {
 }
 
 function PasswordSection() {
-  const c = t()
+  const c = useCopy()
   const { account } = useSession()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -130,7 +132,11 @@ function PasswordSection() {
         maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
         required
       />
-      <Button type="submit" disabled={form.busy || !current || !next}>
+      <Button
+        className="sm:self-start"
+        type="submit"
+        disabled={form.busy || !current || !next}
+      >
         {c.settingsPasswordSave}
       </Button>
     </SettingsSection>
@@ -138,7 +144,7 @@ function PasswordSection() {
 }
 
 function SessionSection() {
-  const c = t()
+  const c = useCopy()
   const { account } = useSession()
   const form = useSubmit(async () => {
     await signOut()
@@ -154,7 +160,12 @@ function SessionSection() {
       error={form.error}
       onSubmit={e => void form.onSubmit(e)}
     >
-      <Button type="submit" variant="secondary" disabled={form.busy}>
+      <Button
+        className="sm:self-start"
+        type="submit"
+        variant="secondary"
+        disabled={form.busy}
+      >
         {c.signOut}
       </Button>
     </SettingsSection>
@@ -162,7 +173,7 @@ function SessionSection() {
 }
 
 function DeleteSection() {
-  const c = t()
+  const c = useCopy()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   const form = useSubmit(async () => {
@@ -181,7 +192,7 @@ function DeleteSection() {
           setOpen(true)
         }}
       >
-        <Button type="submit" variant="destructive">
+        <Button className="sm:self-start" type="submit" variant="destructive">
           {c.settingsDelete}
         </Button>
       </SettingsSection>
@@ -193,7 +204,7 @@ function DeleteSection() {
         onClose={() => setOpen(false)}
         onSubmit={e => void form.onSubmit(e)}
       >
-        <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+        <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
           {c.settingsDeleteHint}
         </p>
         <Field

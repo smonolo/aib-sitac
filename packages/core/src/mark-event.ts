@@ -39,7 +39,8 @@ function upsertAction(
 
 export function summarizeMarkEvents(
   markEvents: readonly SitacEvent[],
-  fallbackLabel = 'Segno'
+  fallbackLabel = 'Segno',
+  symbolLabels: Partial<Record<SymbolId, string>> = {}
 ): MarkEventSummary[] {
   const known = new Map<string, KnownMark>()
   const out: MarkEventSummary[] = []
@@ -72,7 +73,11 @@ export function summarizeMarkEvents(
     const details: MarkDetails = {
       symbolId: properties.symbolId,
       geometryKind: properties.geometryKind,
-      label: properties.label?.trim() || symbol?.label || fallbackLabel,
+      label:
+        properties.label?.trim() ||
+        symbolLabels[properties.symbolId] ||
+        symbol?.label ||
+        fallbackLabel,
       color: properties.color ?? symbol?.color ?? null,
     }
     out.push({ ...base, ...details, action: upsertAction(prior, geometry) })

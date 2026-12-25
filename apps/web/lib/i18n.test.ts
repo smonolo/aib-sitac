@@ -1,67 +1,58 @@
 import { SYMBOL_IDS } from '@aib-sitac/core'
 import {
-  copy,
+  copyFor,
+  documentCopy,
   drawHintForGeometry,
   formatPageOf,
-  formatStepOf,
+  formatTemplate,
   geometryKindLabel,
-  t,
 } from './i18n'
+import { LOCALES } from './locale'
 
-describe('copy catalog', () => {
-  test('t returns Italian catalog', () => {
-    expect(t().brand).toBe('AIB SITAC')
-    expect(t().incidentsLead).toBe(copy.incidentsLead)
+function placeholders(value: unknown): unknown {
+  if (typeof value === 'string') return (value.match(/\{\w+\}/g) ?? []).sort()
+  return Object.fromEntries(
+    Object.entries(value as object).map(([key, entry]) => [
+      key,
+      placeholders(entry),
+    ])
+  )
+}
+
+describe.each(LOCALES)('%s copy', locale => {
+  const c = copyFor(locale)
+
+  test('has the same keys and placeholders as Italian', () => {
+    expect(placeholders(c)).toEqual(placeholders(copyFor('it')))
   })
 
-  test('required operator strings exist', () => {
-    const c = t()
-    expect(c.createCta).toBeTruthy()
-    expect(c.palette).toBeTruthy()
-    expect(c.timeline).toBeTruthy()
-    expect(c.moveFeature).toBeTruthy()
-    expect(c.editTextFeature).toBeTruthy()
-    expect(c.finishMove).toBeTruthy()
-    expect(c.moveHint).toBeTruthy()
-    expect(c.textDialogSave).toBeTruthy()
-    expect(c.selectedMarkHow).toMatch(/Modifica/)
-    expect(c.unofficial).toMatch(/non ufficiale/i)
+  test('names every symbol and geometry', () => {
+    for (const id of SYMBOL_IDS) {
+      expect(c.symbolPurpose[id].length).toBeGreaterThan(10)
+      expect(c.symbolLabel[id]).toBeTruthy()
+    }
+    for (const kind of ['point', 'line', 'arrow', 'polygon', 'text'] as const) {
+      expect(geometryKindLabel(c, kind)).toBeTruthy()
+      expect(drawHintForGeometry(c, kind).length).toBeGreaterThan(5)
+    }
+  })
+
+  test('keeps the notices about status and independence', () => {
+    expect(c.testNotice).toMatch(/emergenze reali|real emergencies/)
+    expect(c.unofficial).toMatch(/non ufficiale|unofficial/)
     expect(c.unofficial).toMatch(/Protezione Civile/)
   })
-
-  test('symbolPurpose covers every catalog symbol', () => {
-    for (const id of SYMBOL_IDS) {
-      expect(copy.symbolPurpose[id]).toBeTruthy()
-      expect(copy.symbolPurpose[id].length > 10).toBeTruthy()
-    }
-  })
 })
 
-describe('geometryKindLabel', () => {
-  test('maps kinds to Italian labels', () => {
-    expect(geometryKindLabel('point')).toBe(copy.geomPoint)
-    expect(geometryKindLabel('line')).toBe(copy.geomLine)
-    expect(geometryKindLabel('arrow')).toBe(copy.geomArrow)
-    expect(geometryKindLabel('polygon')).toBe(copy.geomArea)
-    expect(geometryKindLabel('text')).toBe(copy.geomText)
-  })
+test('documentCopy follows the page language', () => {
+  document.documentElement.lang = 'en'
+  expect(documentCopy()).toBe(copyFor('en'))
+  document.documentElement.lang = 'it'
+  expect(documentCopy()).toBe(copyFor('it'))
 })
 
-describe('drawHintForGeometry', () => {
-  test('returns a non-empty hint per geometry', () => {
-    for (const kind of ['point', 'line', 'arrow', 'polygon', 'text'] as const) {
-      const hint = drawHintForGeometry(kind)
-      expect(hint.length > 5).toBeTruthy()
-    }
-  })
-})
-
-describe('format helpers', () => {
-  test('formatStepOf', () => {
-    expect(formatStepOf(2, 5)).toBe('2/5')
-  })
-
-  test('formatPageOf', () => {
-    expect(formatPageOf(1, 3)).toBe('Pagina 1 / 3')
-  })
+test('format helpers', () => {
+  expect(formatPageOf(copyFor('it'), 1, 3)).toBe('Pagina 1 / 3')
+  expect(formatPageOf(copyFor('en'), 1, 3)).toBe('Page 1 / 3')
+  expect(formatTemplate('“{name}”', { name: '$& $1' })).toBe('“$& $1”')
 })

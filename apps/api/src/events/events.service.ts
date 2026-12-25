@@ -49,9 +49,11 @@ export class EventsService {
   async list(
     incidentId: string,
     passphrase: string | undefined,
+    known: number,
     ip?: string
   ): Promise<SitacEvent[]> {
     await this.incidents.assertAccess(incidentId, passphrase, ip)
+    if (known > 0 && (await this.countStored(incidentId)) === known) return []
     const rows = await getDb()
       .select()
       .from(events)
@@ -74,11 +76,7 @@ export class EventsService {
     await this.incidents.assertAccess(incidentId, passphrase, ip)
 
     await storageGuard.assertBelow(STORAGE_LIMIT_BYTES)
-    const [stored] = await getDb()
-      .select({ value: count() })
-      .from(events)
-      .where(eq(events.incidentId, incidentId))
-    if (Number(stored?.value ?? 0) >= MAX_EVENTS_PER_ROOM) {
+    if ((await this.countStored(incidentId)) >= MAX_EVENTS_PER_ROOM) {
       throw new ConflictException('Room is full')
     }
 
@@ -103,5 +101,13 @@ export class EventsService {
     const event = toEvent(row)
     incidentEventBus.next({ incidentId, event })
     return event
+  }
+
+  private async countStored(incidentId: string): Promise<number> {
+    const [stored] = await getDb()
+      .select({ value: count() })
+      .from(events)
+      .where(eq(events.incidentId, incidentId))
+    return stored?.value ?? 0
   }
 }

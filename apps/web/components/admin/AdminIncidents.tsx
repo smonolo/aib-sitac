@@ -14,69 +14,66 @@ import {
 } from '@/components/admin/AdminTable'
 import { AppIcon } from '@/components/icons/app-icon'
 import { deleteAdminIncidents, listAdminIncidents } from '@/lib/admin-api'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 import { formatTs } from '@/lib/storage'
 import type { PageQuery } from '@/lib/use-paged-list'
 import { cn } from '@/lib/utils'
-
-const c = t()
-
-const COLUMNS: AdminColumn<AdminIncident>[] = [
-  {
-    label: c.adminColTitle,
-    render: incident => (
-      <span className="flex min-w-0 items-center gap-1.5">
-        <Link
-          href={`/i/${incident.id}`}
-          prefetch={false}
-          className="aib-link truncate font-semibold"
-        >
-          {incident.title}
-        </Link>
-        {incident.hasPassphrase ? (
-          <span role="img" aria-label={c.incidentsLocked}>
-            <AppIcon name="lock" size={14} />
-          </span>
-        ) : null}
-      </span>
-    ),
-  },
-  {
-    label: c.adminColOwner,
-    render: incident => incident.ownerEmail ?? incident.createdBy ?? '—',
-  },
-  {
-    label: c.adminColCreated,
-    render: incident => <Moment value={incident.createdAt} />,
-  },
-  {
-    label: c.adminColActivity,
-    render: incident => <Moment value={incident.lastActivityAt} />,
-  },
-  {
-    label: c.adminColChanges,
-    render: incident => <span className="font-mono">{incident.changes}</span>,
-  },
-  {
-    label: c.adminColSize,
-    render: incident => (
-      <span className="font-mono">{Math.ceil(incident.bytes / 1024)}</span>
-    ),
-  },
-]
-
-const DELETE: AdminBatchAction = {
-  label: c.adminDelete,
-  title: c.adminDeleteIncidentsTitle,
-  body: c.adminDeleteIncidentsBody,
-  run: deleteAdminIncidents,
-}
 
 function Moment({ value }: { value: string }) {
   return <time className="font-mono tracking-tight">{formatTs(value)}</time>
 }
 
 export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
+  const c = useCopy()
+  const columns: AdminColumn<AdminIncident>[] = [
+    {
+      label: c.adminColTitle,
+      render: incident => (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href={`/i/${incident.id}`}
+            prefetch={false}
+            className="aib-link truncate font-semibold"
+          >
+            {incident.title}
+          </Link>
+          {incident.hasPassphrase ? (
+            <span role="img" aria-label={c.incidentsLocked}>
+              <AppIcon name="lock" size={14} />
+            </span>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      label: c.adminColOwner,
+      render: incident => incident.ownerEmail ?? incident.createdBy ?? '—',
+    },
+    {
+      label: c.adminColCreated,
+      render: incident => <Moment value={incident.createdAt} />,
+    },
+    {
+      label: c.adminColActivity,
+      render: incident => <Moment value={incident.lastActivityAt} />,
+    },
+    {
+      label: c.adminColChanges,
+      render: incident => <span className="font-mono">{incident.changes}</span>,
+    },
+    {
+      label: c.adminColSize,
+      render: incident => (
+        <span className="font-mono">{Math.ceil(incident.bytes / 1024)}</span>
+      ),
+    },
+  ]
+  const deleteSelected: AdminBatchAction = {
+    label: c.adminDelete,
+    title: c.adminDeleteIncidentsTitle,
+    body: c.adminDeleteIncidentsBody,
+    run: deleteAdminIncidents,
+  }
   const [filter, setFilter] = useState<AdminIncidentFilter>('all')
   const load = useCallback(
     (query: PageQuery) => listAdminIncidents({ ...query, filter }),
@@ -109,8 +106,8 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
       </div>
       <AdminTable
         key={filter}
-        columns={COLUMNS}
-        actions={[DELETE]}
+        columns={columns}
+        actions={[deleteSelected]}
         searchLabel={c.adminSearchIncidents}
         itemName={incident => incident.title}
         load={load}

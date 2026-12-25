@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DeleteMarkDialog } from './DeleteMarkDialog'
 
@@ -48,13 +48,15 @@ describe('DeleteMarkDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  test('backdrop cancels', async () => {
-    const user = userEvent.setup()
+  test('backdrop cancels', () => {
     const onCancel = jest.fn()
     render(<DeleteMarkDialog open onConfirm={() => {}} onCancel={onCancel} />)
-    await user.click(
-      document.querySelector('[data-slot=dialog-viewport]') as Element
-    )
+    const backdrop = document.querySelector(
+      '[data-slot=dialog-viewport]'
+    ) as Element
+    fireEvent.pointerDown(backdrop)
+    fireEvent.mouseDown(backdrop)
+    fireEvent.click(backdrop)
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common'
 import type { NextFunction, Request, Response } from 'express'
 import {
+  createHmac,
   randomBytes,
   scrypt as scryptCb,
   timingSafeEqual,
@@ -24,7 +25,12 @@ export function securityHeadersMiddleware(
   next: NextFunction
 ) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; frame-ancestors 'none'"
+  )
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-XSS-Protection', '0')
   res.setHeader('Cache-Control', 'no-store')
@@ -34,6 +40,14 @@ export function securityHeadersMiddleware(
     'camera=(), microphone=(), geolocation=(), payment=()'
   )
   next()
+}
+
+function requestErrorStatus(exception: unknown): number | null {
+  if (!(exception instanceof Error) || !('status' in exception)) return null
+  const { status } = exception
+  return typeof status === 'number' && status >= 400 && status < 500
+    ? status
+    : null
 }
 
 @Catch()
@@ -52,6 +66,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
             ? { statusCode: status, message: body }
             : body
         )
+      return
+    }
+
+    const clientError = requestErrorStatus(exception)
+    if (clientError) {
+      res
+        .status(clientError)
+        .json({ statusCode: clientError, message: 'Invalid request' })
       return
     }
 
@@ -146,6 +168,34 @@ export async function verifyPassphrase(
   })
 }
 
+const VERIFIED_PASSPHRASES_MAX = 5_000
+const verifiedPassphrasesKey = randomBytes(32)
+const verifiedPassphrases = new Set<string>()
+
+function passphraseFingerprint(passphrase: string, stored: string): string {
+  return createHmac('sha256', verifiedPassphrasesKey)
+    .update(`${stored}\0${passphrase}`)
+    .digest('base64')
+}
+
+export function isVerifiedPassphrase(
+  passphrase: string,
+  stored: string
+): boolean {
+  return verifiedPassphrases.has(passphraseFingerprint(passphrase, stored))
+}
+
+export function rememberVerifiedPassphrase(
+  passphrase: string,
+  stored: string
+): void {
+  if (verifiedPassphrases.size >= VERIFIED_PASSPHRASES_MAX) {
+    const [oldest] = verifiedPassphrases
+    if (oldest) verifiedPassphrases.delete(oldest)
+  }
+  verifiedPassphrases.add(passphraseFingerprint(passphrase, stored))
+}
+
 export class RateLimiter {
   private readonly hits = new Map<string, number[]>()
   private lastPrunedAt = 0
@@ -171,6 +221,12 @@ export class RateLimiter {
       this.prune(windowStart)
     }
     return true
+  }
+
+  isExhausted(key: string): boolean {
+    const windowStart = Date.now() - this.windowMs
+    const recent = this.hits.get(key)?.filter(t => t >= windowStart) ?? []
+    return recent.length >= this.limit
   }
 
   private prune(windowStart: number) {
@@ -202,4 +258,4 @@ export class ConnectionTracker {
 }
 
 export const passphraseVerifyLimiter = new RateLimiter(60, 60_000)
-export const passphraseFailLimiter = new RateLimiter(30, 15 * 60_000)
+export const passphraseAttemptLimiter = new RateLimiter(30, 15 * 60_000)

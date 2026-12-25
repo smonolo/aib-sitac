@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import { Dialog } from '@base-ui/react/dialog'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { t } from '@/lib/i18n'
+import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
   open: boolean
@@ -22,7 +22,7 @@ export function UnlockPassphraseDialog({
   error = null,
   onSubmit,
 }: Props) {
-  const c = t()
+  const c = useCopy()
   const inputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
   const [draft, setDraft] = useState('')
@@ -45,15 +45,14 @@ export function UnlockPassphraseDialog({
       initialFocus={inputRef}
       onSubmit={submit}
     >
-      <Dialog.Description className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+      <Dialog.Description className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
         {c.passphraseUnlockHint}
       </Dialog.Description>
       <div className="flex flex-col gap-2">
         <Label htmlFor="unlock-pass">{c.passphraseUnlockLabel}</Label>
-        <Input
+        <PasswordInput
           ref={inputRef}
           id="unlock-pass"
-          type="password"
           value={draft}
           onChange={e => setDraft(e.target.value)}
           autoComplete="current-password"

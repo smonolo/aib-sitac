@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { Input } from '@/components/ui/input'
+import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 type Props = ComponentProps<typeof Input> & {
@@ -8,16 +8,21 @@ type Props = ComponentProps<typeof Input> & {
   hint?: string
 }
 
-export function Field({ id, label, hint, ...props }: Props) {
+export function Field({ id, label, hint, type, ...props }: Props) {
   const hintId = hint ? `${id}-hint` : undefined
+  const control = { id, 'aria-describedby': hintId, ...props }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} aria-describedby={hintId} {...props} />
+      {type === 'password' ? (
+        <PasswordInput {...control} />
+      ) : (
+        <Input type={type} {...control} />
+      )}
       {hint ? (
         <p
           id={hintId}
-          className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark"
+          className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark"
         >
           {hint}
         </p>
