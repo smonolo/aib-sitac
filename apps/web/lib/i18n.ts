@@ -6,7 +6,7 @@ export const copy = {
   testNoticeShort: 'Versione di prova, non per emergenze reali',
   mapCredit: '© OpenStreetMap contributors · Humanitarian OpenStreetMap Team',
   unofficial:
-    'Strumento indipendente e non ufficiale. Non affiliato a Protezione Civile, Vigili del Fuoco o altre istituzioni.',
+    'Strumento indipendente e non ufficiale, parte di OpenAIB insieme ad AIB Camera. Non affiliato a Protezione Civile, Vigili del Fuoco o altre istituzioni.',
   createTitle: 'Nuovo intervento',
   titleLabel: 'Titolo',
   titlePlaceholder: 'es. Incendio Val di …',
@@ -31,6 +31,7 @@ export const copy = {
   incidentsPrev: 'Precedenti',
   incidentsNext: 'Successivi',
   incidentsPageOf: 'Pagina {page} / {total}',
+  brandSite: 'Scopri OpenAIB',
   guide: 'Guida',
   privacy: 'Privacy',
   terms: 'Termini',

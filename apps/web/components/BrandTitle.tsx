@@ -17,10 +17,10 @@ export function BrandTitle({ size }: Props) {
       <svg
         viewBox={MARK_VIEW_BOX}
         fill="currentColor"
-        className={cn('w-auto shrink-0', home ? 'h-6' : 'h-5')}
+        className={cn('w-auto shrink-0', home ? 'h-6' : 'h-4.5')}
         aria-hidden
       >
-        <path fillRule="evenodd" d={MARK_PATH} />
+        <path d={MARK_PATH} />
       </svg>
       <span
         className={cn(

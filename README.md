@@ -1,5 +1,7 @@
 # AIB SITAC
 
+Part of **[OpenAIB](https://aib.smnl.dev)**, together with [AIB Camera](https://github.com/smonolo/aib-camera).
+
 Independent, unofficial **tactical situation map (SITAC)** for wildfires / **incendi boschivi**: draw symbols, areas, and arrows on a shared map, with every mark timestamped so you can scrub how the scenario developed.
 
 **Test version** — not for managing real emergencies. There are no accounts: just the map features and an optional room password.

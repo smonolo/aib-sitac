@@ -37,6 +37,15 @@ export function AboutDialog({ open, onClose }: Props) {
           type="button"
           variant="secondary"
           className="w-full gap-2.5"
+          onClick={() => openMarketing(MARKETING_URLS.brand)}
+        >
+          <AppIcon name="link" size={18} />
+          {c.brandSite}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full gap-2.5"
           onClick={() => openMarketing(MARKETING_URLS.guide)}
         >
           <AppIcon name="book" size={18} />

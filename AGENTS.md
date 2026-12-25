@@ -4,6 +4,7 @@ Expo/React Native is **out of scope for v1**. This monorepo is a **website-first
 
 ## Product constraints
 
+- **Names.** The brand is **OpenAIB**; the products are **AIB Camera** and **AIB SITAC**, part of OpenAIB. “AIB” alone means only antincendio boschivo. Logo, colours and rules: [aib.smnl.dev/brand](https://aib.smnl.dev/brand); logo and icon files come from `../aib-site/brand/icons/`. Never rename the storage keys, package names, or the `aib_sitac` database schema.
 - **Test version.** Not for managing real emergencies until the owner says otherwise. Keep the notice (`testNotice` / `testNoticeShort` in `apps/web/lib/i18n.ts`) on the home panel, on every map below the timeline, in **Informazioni**, and below exported PNGs (next to the OpenStreetMap credit, which must stay); it is not dismissible.
 - **Public audience.** Anyone can open a room; the intended future users are operators / sala / squad leads. Never imply membership or institutional affiliation.
 - **Unofficial.** No Protezione Civile / VVF / Regione logos or endorsement language.

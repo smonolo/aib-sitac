@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     'Mappa di situazione tattica per incendi boschivi. Strumento indipendente e non ufficiale — non affiliato a istituzioni pubbliche.',
   robots: { index: false, follow: false },
   icons: {
-    icon: '/aib-assets/favicon.png',
+    icon: { url: '/aib-assets/favicon.svg', type: 'image/svg+xml' },
     apple: '/aib-assets/apple-touch-icon.png',
   },
   appleWebApp: {
