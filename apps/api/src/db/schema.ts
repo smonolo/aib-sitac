@@ -67,7 +67,6 @@ export const incidents = aibSitac.table(
     ownerId: uuid('owner_id').references(() => users.id, {
       onDelete: 'cascade',
     }),
-    expiresAt: timestamp('expires_at', { withTimezone: true }),
     schemaVersion: integer('schema_version').notNull().default(1),
   },
   table => [index('incidents_owner_idx').on(table.ownerId)]

@@ -6,14 +6,13 @@ import type { SitacIncident } from '@aib-sitac/core'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   claimIncident,
   deleteIncident,
   isPassphraseError,
-  isSignInError,
   updateIncident,
 } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
@@ -22,7 +21,6 @@ import { withNextPath } from '@/lib/next-path'
 import {
   clearOwnerKey,
   clearPassphrase,
-  formatTs,
   readOwnerKey,
   writePassphrase,
 } from '@/lib/storage'
@@ -30,7 +28,6 @@ import {
 type Props = {
   open: boolean
   incident: SitacIncident
-  passphrase: string | null
   onClose: () => void
   onIncidentChange?: (incident: SitacIncident) => void
   onPassphraseChanging?: (changing: boolean) => void
@@ -41,7 +38,6 @@ type Props = {
 export function RoomSettingsDialog({
   open,
   incident,
-  passphrase,
   onClose,
   onIncidentChange,
   onPassphraseChanging,
@@ -51,9 +47,6 @@ export function RoomSettingsDialog({
   const c = t()
   const titleRef = useRef<HTMLInputElement>(null)
   const ownerKey = open ? readOwnerKey(incident.id) : null
-  const canEdit = incident.hasOwner
-    ? incident.isOwner
-    : incident.hasPassphrase || ownerKey !== null
   const { account } = useSession()
   const [titleDraft, setTitleDraft] = useState(incident.title)
   const [passDraft, setPassDraft] = useState('')
@@ -77,10 +70,7 @@ export function RoomSettingsDialog({
   }
 
   const failureMessage = (err: unknown) => {
-    const lostSession = incident.hasOwner && isPassphraseError(err)
-    return lostSession || isSignInError(err)
-      ? c.errorSession
-      : errorMessage(err)
+    return isPassphraseError(err) ? c.errorSession : errorMessage(err)
   }
 
   const keepInAccount = async () => {
@@ -118,11 +108,7 @@ export function RoomSettingsDialog({
     setBusy(true)
     setError(null)
     try {
-      const updated = await updateIncident(
-        incident.id,
-        { title: next },
-        { passphrase, ownerKey }
-      )
+      const updated = await updateIncident(incident.id, { title: next })
       onIncidentChange?.(updated)
       flashSaved()
     } catch (err) {
@@ -142,11 +128,7 @@ export function RoomSettingsDialog({
     onPassphraseChanging?.(true)
     setError(null)
     try {
-      const updated = await updateIncident(
-        incident.id,
-        { passphrase: next },
-        { passphrase, ownerKey }
-      )
+      const updated = await updateIncident(incident.id, { passphrase: next })
       writePassphrase(incident.id, next)
       onPassphraseChange?.(next)
       onIncidentChange?.(updated)
@@ -165,11 +147,7 @@ export function RoomSettingsDialog({
     onPassphraseChanging?.(true)
     setError(null)
     try {
-      const updated = await updateIncident(
-        incident.id,
-        { passphrase: null },
-        { passphrase, ownerKey }
-      )
+      const updated = await updateIncident(incident.id, { passphrase: null })
       clearPassphrase(incident.id)
       onPassphraseChange?.(null)
       onIncidentChange?.(updated)
@@ -191,7 +169,7 @@ export function RoomSettingsDialog({
       initialFocus={titleRef}
       onClose={onClose}
     >
-      {canEdit ? (
+      {incident.isOwner ? (
         <>
           <div className="flex flex-col gap-2">
             <Label htmlFor="room-title">{c.roomTitleLabel}</Label>
@@ -259,39 +237,31 @@ export function RoomSettingsDialog({
         </>
       ) : (
         <p className="text-[13px] leading-normal text-aib-muted dark:text-aib-muted-dark">
-          {incident.hasOwner ? c.roomAccountOnly : c.roomOwnerOnly}
+          {incident.hasOwner
+            ? c.roomAccountOnly
+            : ownerKey
+              ? c.roomKeepHint
+              : c.roomUnowned}
         </p>
       )}
 
-      {incident.expiresAt || (!incident.hasOwner && ownerKey) ? (
-        <div className="flex flex-col gap-2 border-t border-aib-border pt-4 dark:border-aib-border-dark">
-          {incident.expiresAt ? (
-            <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
-              {formatTemplate(c.roomExpiresHint, {
-                date: formatTs(incident.expiresAt),
-              })}
-            </p>
-          ) : null}
-          {!ownerKey ? null : account ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => void keepInAccount()}
-            >
-              {c.roomKeep}
-            </Button>
-          ) : (
-            <Link
-              href={withNextPath('/login', `/i/${incident.id}`)}
-              className="aib-link text-[13px]"
-            >
-              {c.roomKeepSignIn}
-            </Link>
-          )}
-        </div>
-      ) : null}
+      {incident.hasOwner || !ownerKey ? null : account ? (
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy}
+          onClick={() => void keepInAccount()}
+        >
+          {c.roomKeep}
+        </Button>
+      ) : (
+        <Link
+          href={withNextPath('/login', `/i/${incident.id}`)}
+          className={buttonVariants({ size: 'sm' })}
+        >
+          {c.signIn}
+        </Link>
+      )}
 
       {incident.isOwner ? (
         <div className="border-t border-aib-border pt-4 dark:border-aib-border-dark">

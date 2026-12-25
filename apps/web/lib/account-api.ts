@@ -14,7 +14,9 @@ export async function getAccount(): Promise<Account | null> {
   return account
 }
 
-export function registerAccount(credentials: Credentials): Promise<Account> {
+export function registerAccount(
+  credentials: Credentials & { fullName: string }
+): Promise<Account> {
   return sessionRequest('/account/register', {
     method: 'POST',
     body: credentials,
@@ -39,7 +41,7 @@ export async function signOut(): Promise<void> {
   await sessionRequest('/account/logout', { method: 'POST' })
 }
 
-export function renameAccount(fullName: string | null): Promise<Account> {
+export function renameAccount(fullName: string): Promise<Account> {
   return sessionRequest('/account', { method: 'PATCH', body: { fullName } })
 }
 

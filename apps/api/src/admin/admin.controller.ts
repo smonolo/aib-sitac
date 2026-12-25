@@ -84,17 +84,6 @@ export class AdminController {
     return { count: await this.incidents.deleteRooms(ids) }
   }
 
-  @Post('incidents/expire')
-  @HttpCode(200)
-  async expireIncidents(
-    @Body() body: unknown,
-    @Req() req: Request
-  ): Promise<{ count: number }> {
-    await this.authorize(req)
-    const { ids } = parseInput(batchSchema, body)
-    return { count: await this.admin.expireLegacyIncidents(ids) }
-  }
-
   @Post('users/delete')
   @HttpCode(200)
   async deleteUsers(

@@ -1,7 +1,6 @@
 export const copy = {
   brand: 'AIB SITAC',
   homeAria: 'AIB SITAC — home',
-  tagline: 'Mappa di situazione tattica per incendi boschivi',
   testNotice: 'Versione di prova: non usarla per gestire emergenze reali.',
   testNoticeShort: 'Versione di prova, non per emergenze reali',
   mapCredit: '© OpenStreetMap contributors · Humanitarian OpenStreetMap Team',
@@ -11,24 +10,24 @@ export const copy = {
   titleLabel: 'Titolo',
   titlePlaceholder: 'es. Incendio Val di …',
   passphraseLabel: 'Password (opzionale)',
+  createLead:
+    'Dagli un titolo e inizia a disegnare. Poi condividi il link con chi deve collaborare.',
   createHint:
-    'Senza password, chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
-  createTemporary:
-    'Senza account l’intervento viene eliminato dopo 7 giorni, o dopo 24 ore se resta senza segni.',
-  createTemporarySignIn: 'Accedi per conservarlo',
-  createPermanent: 'L’intervento resta nel tuo account finché non lo elimini.',
+    'Almeno 4 caratteri. Senza password, chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
   createTooMany: 'Hai creato troppi interventi. Riprova più tardi.',
   actorLabel: 'Nome',
   actorPlaceholder: 'es. Sala / Caposquadra',
   actorDialogTitle: 'Il tuo nome',
   actorDialogHint:
-    'Compare sulle modifiche alla mappa e sugli interventi che crei. Resta salvato su questo dispositivo.',
+    'Compare accanto ai segni che aggiungi. Resta salvato su questo dispositivo.',
   actorDialogSave: 'Salva',
   actorDialogClear: 'Rimuovi nome',
-  actorDialogOpen: 'Profilo',
+  actorHasAccount: 'Hai un account?',
   actorRequired: 'Imposta un nome prima di modificare la mappa.',
   createCta: 'Crea intervento',
   incidentsTitle: 'Interventi',
+  incidentsLead:
+    'Mappe di situazione tattica per incendi boschivi. Aprine una dall’elenco o creane una nuova.',
   incidentsEmpty: 'Nessun intervento trovato.',
   incidentsLocked: 'Protetto',
   incidentsSearch: 'Cerca per titolo',
@@ -83,15 +82,13 @@ export const copy = {
   roomPassProtected: 'Protetto da password',
   roomPassOpenHint:
     'Senza password: chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
-  roomOwnerOnly:
-    'Titolo e password di un intervento senza password si cambiano solo dal browser che lo ha creato.',
   roomAccountOnly:
     'Titolo e password di questo intervento si cambiano solo dall’account che lo ha creato.',
-  roomExpires: 'Scade il {date}',
-  roomExpiresHint:
-    'Scade il {date}, perché è stato creato senza account. Dopo quella data viene eliminato.',
+  roomKeepHint:
+    'Hai creato questo intervento prima degli account. Salvalo nel tuo account per cambiare titolo e password o per eliminarlo.',
+  roomUnowned:
+    'Questo intervento non appartiene a nessun account, quindi titolo e password non si possono cambiare.',
   roomKeep: 'Salva nel mio account',
-  roomKeepSignIn: 'Accedi per conservarlo',
   roomDelete: 'Elimina intervento',
   roomDeleteBody:
     'Eliminare «{name}» con tutti i suoi segni? Sparisce per tutti e non si può recuperare.',
@@ -133,7 +130,7 @@ export const copy = {
     'L’indirizzo potrebbe essere sbagliato o la pagina è stata spostata.',
   roomNotFoundTitle: 'Intervento non trovato',
   roomNotFoundBody:
-    'Il link potrebbe essere sbagliato, oppure l’intervento è stato eliminato: quelli creati senza account durano 7 giorni.',
+    'Il link potrebbe essere sbagliato, oppure l’intervento è stato eliminato.',
   roomErrorTitle: 'Mappa non disponibile',
   crashTitle: 'Qualcosa è andato storto',
   crashBody: 'I segni già salvati non vanno persi. Riprova tra un momento.',
@@ -156,16 +153,20 @@ export const copy = {
     'Questo link è scaduto o è già stato usato. Chiedine uno nuovo.',
   signIn: 'Accedi',
   signUp: 'Crea account',
+  mainNav: 'Principale',
   signOut: 'Esci',
-  accountOpen: 'Il tuo account',
   loginTitle: 'Accedi',
-  loginLead:
-    'Ritrovi i tuoi interventi da qualsiasi dispositivo e li conservi senza scadenza.',
+  loginLead: 'Ritrovi i tuoi interventi da qualsiasi dispositivo.',
+  loginToCreate: 'Per creare un intervento serve un account.',
   loginNoAccount: 'Non hai un account?',
   loginForgot: 'Password dimenticata? Scrivi a',
   registerTitle: 'Crea un account',
   registerLead:
-    'Gli interventi creati con un account non scadono. L’app funziona anche senza.',
+    'Serve per creare interventi e gestirli. Per collaborare a quelli degli altri basta il link.',
+  registerToCreate:
+    'Per creare un intervento serve un account. Appena fatto, prosegui da qui.',
+  registerNameHint:
+    'È pubblico: compare sui tuoi interventi e sui segni che aggiungi.',
   registerHasAccount: 'Hai già un account?',
   registerLegal: 'Prima di continuare leggi',
   registerLegalAnd: 'e',
@@ -178,12 +179,9 @@ export const copy = {
     'Dopo il salvataggio entri nel tuo account e gli altri dispositivi vengono disconnessi.',
   newPasswordLabel: 'Nuova password',
   newPasswordSave: 'Salva password',
-  accountNav: 'Account',
   accountIncidents: 'I miei interventi',
-  accountIncidentsLead:
-    'Gli interventi creati con questo account. Non scadono, e solo tu puoi rinominarli, proteggerli o eliminarli.',
-  accountIncidentsEmpty: 'Nessun intervento in questo account.',
-  accountIncidentsNew: 'Nuovo intervento',
+  accountIncidentsLead: 'Solo tu puoi rinominarli, proteggerli o eliminarli.',
+  accountIncidentsEmpty: 'Non hai ancora creato interventi.',
   accountManage: 'Gestisci {name}',
   settingsTitle: 'Impostazioni',
   settingsProfile: 'Profilo',
@@ -208,16 +206,14 @@ export const copy = {
   adminTitle: 'Amministrazione',
   adminUsers: 'Utenti',
   adminIncidents: 'Interventi',
-  adminTemporary: 'Temporanei',
-  adminLegacy: 'Precedenti agli account',
+  adminUnowned: 'Senza account',
   adminStorage: 'Spazio usato',
   adminStorageOf: '{used} di {total} MB',
   adminFilter: 'Filtra gli interventi',
   adminFilters: {
     all: 'Tutti',
     account: 'Con account',
-    temporary: 'Temporanei',
-    legacy: 'Precedenti agli account',
+    unowned: 'Senza account',
     empty: 'Senza segni',
     inactive: 'Fermi da 90 giorni',
   },
@@ -233,7 +229,6 @@ export const copy = {
   adminColActivity: 'Ultima attività',
   adminColChanges: 'Modifiche',
   adminColSize: 'kB',
-  adminColExpires: 'Scadenza',
   adminColEmail: 'Email',
   adminColName: 'Nome',
   adminColLastLogin: 'Ultimo accesso',
@@ -242,12 +237,9 @@ export const copy = {
   adminIsAdmin: 'Admin',
   adminNever: 'Mai',
   adminDelete: 'Elimina',
-  adminExpire: 'Fai scadere tra 7 giorni',
   adminDeleteIncidentsTitle: 'Elimina interventi',
   adminDeleteIncidentsBody:
     'Eliminare {count} interventi con tutti i loro segni? Non si possono recuperare.',
-  adminExpireBody:
-    'Eliminare tra 7 giorni {count} interventi senza account? Chi li ha creati può ancora salvarli nel proprio account.',
   adminDeleteUsersTitle: 'Elimina utenti',
   adminDeleteUsersBody:
     'Eliminare {count} utenti e tutti i loro interventi? Non si possono recuperare. Gli account admin vengono saltati.',

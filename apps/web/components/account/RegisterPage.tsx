@@ -5,16 +5,19 @@ import { AuthForm } from '@/components/account/AuthForm'
 import { registerAccount } from '@/lib/account-api'
 import { t } from '@/lib/i18n'
 import { MARKETING_URLS } from '@/lib/marketing'
-import { withNextPath } from '@/lib/next-path'
+import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
 
 export function RegisterPage({ nextPath }: { nextPath: string }) {
   const c = t()
   return (
     <AuthForm
       title={c.registerTitle}
-      lead={c.registerLead}
+      lead={
+        nextPath === NEW_INCIDENT_PATH ? c.registerToCreate : c.registerLead
+      }
       submitLabel={c.signUp}
       nextPath={nextPath}
+      withName
       withEmail
       choosesPassword
       submit={registerAccount}

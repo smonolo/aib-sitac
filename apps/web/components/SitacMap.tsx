@@ -38,7 +38,8 @@ import { RoomSettingsDialog } from '@/components/RoomSettingsDialog'
 import { TextMarkDialog } from '@/components/TextMarkDialog'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { UnlockPassphraseDialog } from '@/components/UnlockPassphraseDialog'
-import { Button } from '@/components/ui/button'
+import { useSession } from '@/components/SessionProvider'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Slider } from '@/components/ui/slider'
 import { errorMessage } from '@/lib/error-message'
@@ -52,7 +53,6 @@ import {
 } from '@/lib/api'
 import {
   drawHintForGeometry,
-  formatTemplate,
   formatStepOf,
   geometryKindLabel,
   t,
@@ -192,7 +192,10 @@ export function SitacMap({
     geometry: SitacGeometry
   } | null>(null)
   const [eventsReady, setEventsReady] = useState(false)
-  const [profileActor, setProfileActor] = useState('')
+  const [guestName, setGuestName] = useState('')
+  const { account } = useSession()
+  const accountRef = useRef(account)
+  accountRef.current = account
   const [menuOpen, setMenuOpen] = useState(false)
   const actorWaitersRef = useRef<Array<(name: string | null) => void>>([])
   const urlStepAppliedRef = useRef(false)
@@ -292,7 +295,7 @@ export function SitacMap({
   )
 
   useEffect(() => {
-    setProfileActor(readActor())
+    setGuestName(readActor())
   }, [])
 
   useEffect(() => {
@@ -510,7 +513,9 @@ export function SitacMap({
   }, [drawCoords, mapReady, symbol])
 
   const resolveActorLabel = useCallback(async (): Promise<string | null> => {
-    const existing = readActor().trim()
+    const existing = accountRef.current
+      ? accountRef.current.fullName
+      : readActor().trim()
     if (existing) return existing
     setActorOpen(true)
     return await new Promise<string | null>(resolve => {
@@ -1173,13 +1178,6 @@ export function SitacMap({
               </span>
             ) : null}
           </div>
-          {incident.expiresAt ? (
-            <p className="text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
-              {formatTemplate(c.roomExpires, {
-                date: formatTs(incident.expiresAt),
-              })}
-            </p>
-          ) : null}
         </section>
 
         <div className="min-h-0 flex-1 overflow-hidden p-3">
@@ -1269,18 +1267,30 @@ export function SitacMap({
             </Button>
           </div>
           <div className="flex items-center gap-2 border-t border-aib-border p-3 dark:border-aib-border-dark">
-            <Button
-              variant="quiet"
-              size="sm"
-              className="min-w-0 flex-1 gap-2.5"
-              aria-label={c.actorDialogOpen}
-              onClick={() => setActorOpen(true)}
-            >
-              <AppIcon name="user" size={16} />
-              <span className="min-w-0 truncate">
-                {profileActor.trim() || c.actorDialogOpen}
-              </span>
-            </Button>
+            {account?.fullName ? (
+              <Link
+                href="/account"
+                className={cn(
+                  buttonVariants({ variant: 'quiet', size: 'sm' }),
+                  'min-w-0 flex-1 gap-2.5'
+                )}
+              >
+                <AppIcon name="user" size={16} />
+                <span className="min-w-0 truncate">{account.fullName}</span>
+              </Link>
+            ) : (
+              <Button
+                variant="quiet"
+                size="sm"
+                className="min-w-0 flex-1 gap-2.5"
+                onClick={() => setActorOpen(true)}
+              >
+                <AppIcon name="user" size={16} />
+                <span className="min-w-0 truncate">
+                  {(!account && guestName) || c.actorDialogTitle}
+                </span>
+              </Button>
+            )}
             <ThemeToggle />
           </div>
         </div>
@@ -1642,7 +1652,6 @@ export function SitacMap({
         <RoomSettingsDialog
           open={settingsOpen && !locked}
           incident={incident}
-          passphrase={passphrase}
           onClose={() => setSettingsOpen(false)}
           onIncidentChange={onIncidentChange}
           onPassphraseChanging={changing => {
@@ -1659,12 +1668,12 @@ export function SitacMap({
           onClose={() => {
             setActorOpen(false)
             const name = readActor().trim()
-            setProfileActor(name)
+            setGuestName(name)
             settleActorWaiters(name || null)
           }}
           onChange={name => {
             const trimmed = name.trim()
-            setProfileActor(trimmed)
+            setGuestName(trimmed)
             if (trimmed) {
               setActorOpen(false)
               settleActorWaiters(trimmed)

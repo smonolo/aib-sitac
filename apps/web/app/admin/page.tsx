@@ -62,12 +62,8 @@ export default function AdminPage() {
       value: overview.incidents.toLocaleString('it-IT'),
     },
     {
-      label: c.adminTemporary,
-      value: overview.temporaryIncidents.toLocaleString('it-IT'),
-    },
-    {
-      label: c.adminLegacy,
-      value: overview.legacyIncidents.toLocaleString('it-IT'),
+      label: c.adminUnowned,
+      value: overview.unownedIncidents.toLocaleString('it-IT'),
     },
     {
       label: c.adminStorage,
@@ -82,7 +78,7 @@ export default function AdminPage() {
     <PageShell>
       <div className="flex flex-col gap-10">
         <PageHeading title={c.adminTitle} />
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-aib-border-strong py-6 md:grid-cols-5 dark:border-aib-border-dark">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-aib-border-strong py-6 md:grid-cols-4 dark:border-aib-border-dark">
           {figures.map(figure => (
             <div key={figure.label} className="flex flex-col gap-1">
               <dt className="text-[13px] text-aib-muted dark:text-aib-muted-dark">

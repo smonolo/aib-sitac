@@ -17,7 +17,6 @@ const incident = {
   createdBy: null,
   ownerEmail: 'sala@example.com',
   hasPassphrase: false,
-  expiresAt: null,
   changes: 3,
   bytes: 900,
   lastActivityAt: '2026-10-02T10:00:00.000Z',
@@ -47,8 +46,7 @@ describe('AdminPage', () => {
     jest.mocked(getAdminOverview).mockResolvedValue({
       users: 1,
       incidents: 2,
-      temporaryIncidents: 0,
-      legacyIncidents: 0,
+      unownedIncidents: 0,
       storageBytes: 1,
       storageLimitBytes: 2,
     })

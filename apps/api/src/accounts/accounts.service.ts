@@ -90,14 +90,23 @@ export class AccountsService {
     }
   }
 
-  async register(input: { email: string; password: string }): Promise<UserRow> {
+  async register(input: {
+    fullName: string
+    email: string
+    password: string
+  }): Promise<UserRow> {
     const email = normalizeEmail(input.email)
     const passwordHash = await hashAccountPassword(input.password)
     const [row] = adminEmails().includes(email)
       ? []
       : await getDb()
           .insert(users)
-          .values({ email, passwordHash, lastLoginAt: new Date() })
+          .values({
+            email,
+            passwordHash,
+            fullName: input.fullName,
+            lastLoginAt: new Date(),
+          })
           .onConflictDoNothing()
           .returning()
     if (!row) throw new ConflictException('Email already registered')
@@ -143,10 +152,10 @@ export class AccountsService {
       .where(eq(sessions.tokenHash, secretDigest(token)))
   }
 
-  async rename(user: UserRow, fullName: string | null): Promise<UserRow> {
+  async rename(user: UserRow, fullName: string): Promise<UserRow> {
     const [row] = await getDb()
       .update(users)
-      .set({ fullName: fullName?.trim() || null })
+      .set({ fullName })
       .where(eq(users.id, user.id))
       .returning()
     if (!row) throw new UnauthorizedException('Sign in required')

@@ -5,18 +5,18 @@ import { AuthForm } from '@/components/account/AuthForm'
 import { signIn } from '@/lib/account-api'
 import { t } from '@/lib/i18n'
 import { SUPPORT_EMAIL } from '@/lib/marketing'
-import { withNextPath } from '@/lib/next-path'
+import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
 
 export function LoginPage({ nextPath }: { nextPath: string }) {
   const c = t()
   return (
     <AuthForm
       title={c.loginTitle}
-      lead={c.loginLead}
+      lead={nextPath === NEW_INCIDENT_PATH ? c.loginToCreate : c.loginLead}
       submitLabel={c.signIn}
       nextPath={nextPath}
       withEmail
-      submit={signIn}
+      submit={({ email, password }) => signIn({ email, password })}
     >
       <p>
         {c.loginNoAccount}{' '}

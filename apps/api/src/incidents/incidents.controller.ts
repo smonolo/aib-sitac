@@ -42,8 +42,6 @@ const createSchema = z
     centerLat: z.number().finite().min(-90).max(90).optional(),
     zoom: z.number().finite().min(1).max(19).optional(),
     passphrase: passphraseField,
-    createdBy: z.string().min(1).max(80).optional().nullable(),
-    withAccount: z.boolean().optional(),
   })
   .strict()
 
@@ -91,15 +89,12 @@ export class IncidentsController {
     if (!parsed.success) {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
     }
-    const { withAccount, ...input } = parsed.data
-    const owner = withAccount
-      ? await this.accounts.requireUser(req)
-      : await this.accounts.currentUser(req)
+    const owner = await this.accounts.requireUser(req)
     await this.incidents.assertCanCreate()
     if (!createHourlyLimiter.check(ip) || !createDailyLimiter.check(ip)) {
       throw tooManyRequests()
     }
-    return this.incidents.create(input, owner?.id)
+    return this.incidents.create(parsed.data, owner)
   }
 
   @Get()
@@ -139,27 +134,15 @@ export class IncidentsController {
   async update(
     @Param('id') id: string,
     @Body() body: unknown,
-    @Headers('x-passphrase') passphraseHeader: string | string[] | undefined,
-    @Headers('x-owner-key') ownerKey: string | string[] | undefined,
     @Req() req: Request
   ) {
-    const ip = clientIp(req)
-    if (!mutateLimiter.check(ip)) throw tooManyRequests()
+    if (!mutateLimiter.check(clientIp(req))) throw tooManyRequests()
+    const user = await this.accounts.requireUser(req)
     const parsed = updateSchema.safeParse(body)
     if (!parsed.success) {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
     }
-    const viewer = await this.accounts.currentUser(req)
-    return this.incidents.update(
-      parseUuidParam(id),
-      {
-        passphrase: normalizePassphraseHeader(passphraseHeader),
-        ownerKey,
-        viewerId: viewer?.id,
-      },
-      parsed.data,
-      ip
-    )
+    return this.incidents.update(parseUuidParam(id), user.id, parsed.data)
   }
 
   @Post(':id/claim')

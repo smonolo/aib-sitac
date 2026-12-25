@@ -1,0 +1,1 @@
+ALTER TABLE "aib_sitac"."incidents" DROP COLUMN "expires_at";

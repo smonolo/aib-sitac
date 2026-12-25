@@ -36,11 +36,13 @@ const newPassword = z
   .max(ACCOUNT_PASSWORD_MAX_LENGTH)
 const email = z.string().trim().max(254).pipe(z.email())
 
-const registerSchema = z.object({ email, password: newPassword }).strict()
-const loginSchema = z.object({ email, password: existingPassword }).strict()
-const renameSchema = z
-  .object({ fullName: z.string().max(FULL_NAME_MAX_LENGTH).nullable() })
+const fullName = z.string().trim().min(1).max(FULL_NAME_MAX_LENGTH)
+
+const registerSchema = z
+  .object({ fullName, email, password: newPassword })
   .strict()
+const loginSchema = z.object({ email, password: existingPassword }).strict()
+const renameSchema = z.object({ fullName }).strict()
 const changePasswordSchema = z
   .object({ currentPassword: existingPassword, newPassword })
   .strict()

@@ -72,19 +72,12 @@ describe('api fetch client', () => {
     expect(headers['X-Passphrase']).toBe('pw')
   })
 
-  test('updateIncident sends PATCH with passphrase header', async () => {
+  test('updateIncident sends PATCH with the session', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ id: '1', title: 'Nuovo' }))
-    await updateIncident(
-      'abc',
-      { title: 'Nuovo' },
-      { passphrase: 'pw', ownerKey: 'chiave' }
-    )
+    await updateIncident('abc', { title: 'Nuovo' })
     const init = fetchMock.mock.calls[0]![1] as RequestInit
     expect(init.method).toBe('PATCH')
-    expect(init.headers).toMatchObject({
-      'X-Passphrase': 'pw',
-      'X-Owner-Key': 'chiave',
-    })
+    expect(init.credentials).toBe('include')
   })
 
   test('listEvents and appendEvent use events routes', async () => {

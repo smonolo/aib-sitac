@@ -26,6 +26,7 @@ import {
   assertPayloadSize,
   parseUuidParam,
 } from '../common/validation'
+import { AccountsService } from '../accounts/accounts.service'
 import { IncidentsService } from '../incidents/incidents.service'
 import { incidentAccessChangedBus, incidentEventBus } from './bus'
 import { EventsService } from './events.service'
@@ -41,7 +42,8 @@ const sseByRoom = new ConnectionTracker(50)
 export class EventsController {
   constructor(
     @Inject(EventsService) private readonly events: EventsService,
-    @Inject(IncidentsService) private readonly incidents: IncidentsService
+    @Inject(IncidentsService) private readonly incidents: IncidentsService,
+    @Inject(AccountsService) private readonly accounts: AccountsService
   ) {}
 
   @Get()
@@ -80,13 +82,14 @@ export class EventsController {
 
     if (!appendDailyLimiter.check(ip)) throw tooManyRequests()
 
+    const user = await this.accounts.currentUser(req)
     return this.events.append(
       id,
       normalizePassphraseHeader(passphraseHeader),
       {
         op: parsed.data.op,
         payload: parsed.data.payload,
-        actorLabel: parsed.data.actorLabel,
+        actorLabel: user?.fullName ?? parsed.data.actorLabel,
       },
       ip
     )

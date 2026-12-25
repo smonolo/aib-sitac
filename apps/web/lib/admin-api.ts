@@ -34,10 +34,6 @@ export function deleteAdminIncidents(ids: string[]) {
   return batch('incidents/delete', ids)
 }
 
-export function expireAdminIncidents(ids: string[]) {
-  return batch('incidents/expire', ids)
-}
-
 export function deleteAdminUsers(ids: string[]) {
   return batch('users/delete', ids)
 }

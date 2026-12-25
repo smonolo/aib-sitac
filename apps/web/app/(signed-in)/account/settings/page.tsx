@@ -23,11 +23,9 @@ import {
   passwordCheckErrorMessage,
 } from '@/lib/account-error'
 import { formatTemplate, t } from '@/lib/i18n'
-import { clearActor } from '@/lib/storage'
 import { useSubmit } from '@/lib/use-submit'
 
 function leaveAccount() {
-  clearActor()
   window.location.replace('/')
 }
 
@@ -52,8 +50,7 @@ function NameSection() {
   const savedName = account?.fullName ?? ''
   const [fullName, setFullName] = useState(savedName)
   const form = useSubmit(async () => {
-    const updated = await renameAccount(fullName.trim() || null)
-    if (!updated.fullName) clearActor()
+    const updated = await renameAccount(fullName.trim())
     setAccount(updated)
     setFullName(updated.fullName ?? '')
   }, accountErrorMessage)
@@ -75,7 +72,10 @@ function NameSection() {
         autoComplete="name"
         maxLength={FULL_NAME_MAX_LENGTH}
       />
-      <Button type="submit" disabled={form.busy || !changed}>
+      <Button
+        type="submit"
+        disabled={form.busy || !changed || !fullName.trim()}
+      >
         {c.settingsSave}
       </Button>
     </SettingsSection>

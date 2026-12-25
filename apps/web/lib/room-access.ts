@@ -12,7 +12,6 @@ export function lockedIncidentStub(id: string, title: string): SitacIncident {
     centerLat: DEFAULT_CENTER.lat,
     zoom: DEFAULT_CENTER.zoom,
     hasPassphrase: true,
-    expiresAt: null,
     hasOwner: false,
     isOwner: false,
     schemaVersion: 1,

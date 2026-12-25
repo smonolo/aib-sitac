@@ -13,11 +13,7 @@ import {
   type AdminColumn,
 } from '@/components/admin/AdminTable'
 import { AppIcon } from '@/components/icons/app-icon'
-import {
-  deleteAdminIncidents,
-  expireAdminIncidents,
-  listAdminIncidents,
-} from '@/lib/admin-api'
+import { deleteAdminIncidents, listAdminIncidents } from '@/lib/admin-api'
 import { t } from '@/lib/i18n'
 import { formatTs } from '@/lib/storage'
 import type { PageQuery } from '@/lib/use-paged-list'
@@ -67,11 +63,6 @@ const COLUMNS: AdminColumn<AdminIncident>[] = [
       <span className="font-mono">{Math.ceil(incident.bytes / 1024)}</span>
     ),
   },
-  {
-    label: c.adminColExpires,
-    render: incident =>
-      incident.expiresAt ? <Moment value={incident.expiresAt} /> : '—',
-  },
 ]
 
 const DELETE: AdminBatchAction = {
@@ -79,13 +70,6 @@ const DELETE: AdminBatchAction = {
   title: c.adminDeleteIncidentsTitle,
   body: c.adminDeleteIncidentsBody,
   run: deleteAdminIncidents,
-}
-
-const EXPIRE: AdminBatchAction = {
-  label: c.adminExpire,
-  title: c.adminExpire,
-  body: c.adminExpireBody,
-  run: expireAdminIncidents,
 }
 
 function Moment({ value }: { value: string }) {
@@ -126,7 +110,7 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
       <AdminTable
         key={filter}
         columns={COLUMNS}
-        actions={filter === 'legacy' ? [EXPIRE, DELETE] : [DELETE]}
+        actions={[DELETE]}
         searchLabel={c.adminSearchIncidents}
         itemName={incident => incident.title}
         load={load}

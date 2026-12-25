@@ -1,5 +1,4 @@
 import type {
-  CreatedIncident,
   ListIncidentsQuery,
   ListIncidentsResult,
   SitacEvent,
@@ -49,8 +48,6 @@ type CreateIncidentInput = {
   centerLat?: number
   zoom?: number
   passphrase?: string | null
-  createdBy?: string | null
-  withAccount?: boolean
 }
 
 function headers(passphrase?: string | null): HeadersInit {
@@ -114,7 +111,7 @@ export function listQueryString(
 
 export function createIncident(
   input: CreateIncidentInput
-): Promise<CreatedIncident> {
+): Promise<SitacIncident> {
   return sessionRequest('/incidents', { method: 'POST', body: input })
 }
 
@@ -152,17 +149,9 @@ type UpdateIncidentInput = {
 
 export function updateIncident(
   id: string,
-  input: UpdateIncidentInput,
-  access: { passphrase: string | null; ownerKey: string | null }
+  input: UpdateIncidentInput
 ): Promise<SitacIncident> {
-  return sessionRequest(`/incidents/${id}`, {
-    method: 'PATCH',
-    headers: {
-      ...headers(access.passphrase),
-      ...(access.ownerKey ? { 'X-Owner-Key': access.ownerKey } : {}),
-    },
-    body: input,
-  })
+  return sessionRequest(`/incidents/${id}`, { method: 'PATCH', body: input })
 }
 
 export function claimIncident(
@@ -191,7 +180,7 @@ export async function listEvents(
   return parseJson(res)
 }
 
-export async function appendEvent(
+export function appendEvent(
   incidentId: string,
   body: {
     op: SitacEvent['op']
@@ -200,13 +189,11 @@ export async function appendEvent(
   },
   passphrase?: string | null
 ): Promise<SitacEvent> {
-  const res = await request(`${apiBase()}/api/incidents/${incidentId}/events`, {
-    ...fetchDefaults,
+  return sessionRequest(`/incidents/${incidentId}/events`, {
     method: 'POST',
     headers: headers(passphrase),
-    body: JSON.stringify(body),
+    body,
   })
-  return parseJson(res)
 }
 
 export function eventsStreamUrl(incidentId: string): string {

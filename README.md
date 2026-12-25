@@ -4,7 +4,7 @@ Part of **[OpenAIB](https://aib.smnl.dev)**, together with [AIB Camera](https://
 
 Independent, unofficial **tactical situation map (SITAC)** for wildfires / **incendi boschivi**: draw symbols, areas, and arrows on a shared map, with every mark timestamped so you can scrub how the scenario developed.
 
-**Test version** — not for managing real emergencies. Accounts are optional: rooms made without one last 7 days, rooms made with one do not expire. Any room can have a password.
+**Test version** — not for managing real emergencies. Creating a room requires a free account; collaborating only needs the link. Rooms do not expire and can have a password.
 
 **Open to anyone** — anyone can try it; it is not limited to a single organization.
 
@@ -16,15 +16,15 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 
 ## Features (v1)
 
-- Create an **intervento** room (optional password); open rooms from the home list (title search + pagination); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
-- Optional **accounts** (email + password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; **Impostazioni** sets the full name, changes the password, signs out or deletes the account with all its rooms
-- A room made without an account can be saved to one, before it expires, from the browser that created it
+- Create an **intervento** room (optional password); open rooms from the home page, a public list (title search + pagination); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
+- **Accounts** (full name, email, password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; **Impostazioni** sets the full name, changes the password, signs out or deletes the account with all its rooms
+- Anyone with the link can draw without an account, after typing a name. Rooms made before accounts were required can be saved to one from the browser that created them
 - Rooms open framed on their current marks (or on the marks of the shared `?step=N`); rooms without marks open on the center saved at creation
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
 - **Cursore** mode to select marks; **Sposta** to drag-reposition then **Termina** (live only); **Modifica** to edit text-mark labels; draw **Freccia** / **Forma** / **Testo** (plus tactical symbols); soft-delete via tombstone events
-- **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the local profile name recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
-- Home + map: no site navbar/footer; works on phone and desktop. **Home** = dark terrain panel (About + theme + profile) beside the create form and the public list. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + profile/theme; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
-- **Light and dark** UI (follows system by default; toggle on home and in the map sidebar)
+- **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the account name, or the name a guest typed, recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
+- Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name/theme; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
+- **Light and dark** UI (follows system by default; toggle in the page header and in the map sidebar)
 - Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map)
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
 - Website first (`apps/web`); Nest API (`apps/api`); shared domain (`packages/core`); mobile slot reserved (`apps/mobile`)
@@ -90,9 +90,8 @@ npm run db:migrate    # optional; API startup also migrates
 - Overall: 200 new rooms per day; new rooms pause at 400 MB of stored data and new marks at 500 MB, while reading keeps working
 - Per room: 2,000 changes
 - Per visitor: 5 new accounts per hour and 10 per day, 20 password attempts per 15 minutes; 100 new accounts per day overall
-- Rooms made without an account are deleted after 7 days, or after 24 hours if they never had a mark. Rooms of an account do not expire
-- Rooms made before accounts existed keep no expiry until an admin sets one
-- A room of an account is managed only from that account. Without an account, an open room is managed from the browser that created it, a protected one with its password
+- Only accounts can create rooms, and only the account that owns a room can rename, protect or delete it
+- Rooms are never deleted automatically
 
 List or delete rooms by hand:
 
@@ -106,7 +105,7 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 
 ## Accounts and admin
 
-`/admin` is not linked anywhere and looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches; rooms from before accounts can be set to expire in 7 days. It never shows the contents of a protected room.
+`/admin` is not linked anywhere and looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches. It never shows the contents of a protected room.
 
 An admin needs an email listed in `ADMIN_EMAILS` (comma-separated, in `.env`) **and** an account confirmed with a link created on the server. Listing an email is not enough, because the app does not verify emails at sign-up. Those emails cannot be registered from the app.
 

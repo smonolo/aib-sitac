@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   ACCOUNT_PASSWORD_MAX_LENGTH,
   ACCOUNT_PASSWORD_MIN_LENGTH,
+  FULL_NAME_MAX_LENGTH,
   type Account,
 } from '@aib-sitac/core'
 import { PageHeading, PageShell } from '@/components/layout/PageShell'
@@ -19,10 +20,15 @@ type Props = {
   lead: string
   submitLabel: string
   nextPath: string
+  withName?: boolean
   withEmail?: boolean
   choosesPassword?: boolean
   replacesSession?: boolean
-  submit: (credentials: { email: string; password: string }) => Promise<Account>
+  submit: (credentials: {
+    fullName: string
+    email: string
+    password: string
+  }) => Promise<Account>
   children?: ReactNode
 }
 
@@ -31,6 +37,7 @@ export function AuthForm({
   lead,
   submitLabel,
   nextPath,
+  withName = false,
   withEmail = false,
   choosesPassword = false,
   replacesSession = false,
@@ -40,6 +47,7 @@ export function AuthForm({
   const c = t()
   const router = useRouter()
   const { account, setAccount } = useSession()
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +63,13 @@ export function AuthForm({
     setBusy(true)
     setError(null)
     try {
-      setAccount(await submit({ email: email.trim(), password }))
+      setAccount(
+        await submit({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          password,
+        })
+      )
       router.replace(nextPath)
     } catch (err) {
       setError(signInErrorMessage(err))
@@ -70,6 +84,18 @@ export function AuthForm({
         onSubmit={e => void onSubmit(e)}
         className="mt-8 flex max-w-md flex-col gap-4"
       >
+        {withName ? (
+          <Field
+            id="full-name"
+            label={c.settingsName}
+            hint={c.registerNameHint}
+            value={fullName}
+            onChange={e => setFullName(e.target.value)}
+            autoComplete="name"
+            maxLength={FULL_NAME_MAX_LENGTH}
+            required
+          />
+        ) : null}
         {withEmail ? (
           <Field
             id="email"

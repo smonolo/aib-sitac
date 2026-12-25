@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { BrandTitle } from '@/components/BrandTitle'
 import { AppIcon } from '@/components/icons/app-icon'
 import { Ridge } from '@/components/layout/Ridge'
@@ -10,14 +11,18 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { buttonVariants } from '@/components/ui/button'
 import { t } from '@/lib/i18n'
 import { MARKETING_URLS } from '@/lib/marketing'
+import { withNextPath } from '@/lib/next-path'
 import { cn } from '@/lib/utils'
 
 const SHELL_CLASS =
   'mx-auto w-full max-w-5xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]'
 
+const AUTH_PATHS = ['/login', '/register', '/password']
+
 export function PageShell({ children }: { children: ReactNode }) {
   const c = t()
-  const { account } = useSession()
+  const pathname = usePathname() ?? ''
+  const { loading, account } = useSession()
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -33,31 +38,54 @@ export function PageShell({ children }: { children: ReactNode }) {
               'flex min-h-14 items-center justify-between gap-3 sm:min-h-16'
             )}
           >
-            <Link
-              href="/"
-              className="flex min-h-11 items-center transition-opacity hover:opacity-70"
-              aria-label={c.homeAria}
-            >
-              <BrandTitle size="sidebar" />
-            </Link>
-            <div className="flex min-w-0 items-center gap-0.5">
+            <div className="flex min-w-0 items-center gap-6">
+              <Link
+                href="/"
+                className="flex min-h-11 items-center transition-opacity hover:opacity-70"
+                aria-label={c.homeAria}
+              >
+                <BrandTitle size="sidebar" />
+              </Link>
+              <MainNav className="hidden md:flex" />
+            </div>
+            <div className="flex min-w-0 items-center gap-1">
               <ThemeToggle />
               {account ? (
                 <Link
-                  href="/account"
+                  href="/account/settings"
+                  aria-current={
+                    pathname === '/account/settings' ? 'page' : undefined
+                  }
                   className={cn(
                     buttonVariants({ variant: 'ghost', size: 'xs' }),
-                    'min-w-0 shrink gap-1.5'
+                    'min-w-0 shrink gap-1.5 text-[13px]',
+                    pathname === '/account/settings' &&
+                      'text-aib-fg dark:text-aib-fg-inverse'
                   )}
                 >
                   <AppIcon name="user" size={14} />
-                  <span className="max-w-40 truncate">
-                    {account.fullName ?? c.accountOpen}
+                  <span className="max-w-28 truncate sm:max-w-40">
+                    {account.fullName ?? c.settingsTitle}
                   </span>
                 </Link>
-              ) : null}
+              ) : loading || AUTH_PATHS.includes(pathname) ? null : (
+                <Link
+                  href={withNextPath('/login', pathname)}
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    size: 'sm',
+                  })}
+                >
+                  {c.signIn}
+                </Link>
+              )}
             </div>
           </div>
+          {account ? (
+            <div className={cn(SHELL_CLASS, 'pb-2 md:hidden')}>
+              <MainNav className="-ml-2.5 flex" />
+            </div>
+          ) : null}
         </header>
         <main
           className={cn(SHELL_CLASS, 'flex-1 pt-12 pb-32 sm:pt-16 sm:pb-52')}
@@ -97,6 +125,35 @@ export function PageShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
     </div>
+  )
+}
+
+function MainNav({ className }: { className: string }) {
+  const c = t()
+  const pathname = usePathname()
+  const { account } = useSession()
+  const links = [
+    { href: '/', label: c.incidentsTitle },
+    ...(account ? [{ href: '/account', label: c.accountIncidents }] : []),
+  ]
+  return (
+    <nav aria-label={c.mainNav} className={cn('gap-1', className)}>
+      {links.map(link => (
+        <Link
+          key={link.href}
+          href={link.href}
+          aria-current={pathname === link.href ? 'page' : undefined}
+          className={cn(
+            'aib-tool-btn hover:opacity-70',
+            pathname === link.href
+              ? 'text-aib-fg underline decoration-2 underline-offset-8 dark:text-aib-fg-inverse'
+              : 'text-aib-muted dark:text-aib-muted-dark'
+          )}
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
   )
 }
 

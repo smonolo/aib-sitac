@@ -12,35 +12,34 @@ import {
   count,
   desc,
   eq,
-  gt,
   gte,
   ilike,
   inArray,
   isNull,
-  lt,
-  lte,
-  notExists,
-  or,
   sql,
   type SQL,
 } from 'drizzle-orm'
 import {
   DEFAULT_CENTER,
   ROME_TZ,
-  TEMPORARY_ROOM_DAYS,
-  type CreatedIncident,
   type ListIncidentsQuery,
   type ListIncidentsResult,
   type SitacIncident,
 } from '@aib-sitac/core'
-import { events, getDb, incidents, type IncidentRow } from '../db/index'
+import {
+  events,
+  getDb,
+  incidents,
+  type IncidentRow,
+  type UserRow,
+} from '../db/index'
 import {
   MAX_ROOMS_PER_DAY,
   ROOM_CREATION_LIMIT_BYTES,
   storageGuard,
 } from '../common/capacity'
 import { likePattern, pageWindow } from '../common/pagination'
-import { createSecret, matchesSecret } from '../common/secrets'
+import { matchesSecret } from '../common/secrets'
 import {
   hashPassphrase,
   passphraseFailLimiter,
@@ -55,19 +54,6 @@ function isLikelyDbInputError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false
   const code = 'code' in err ? String((err as { code?: unknown }).code) : ''
   return code === '22P02' || code === '22P05'
-}
-
-const isNotExpired = or(
-  isNull(incidents.expiresAt),
-  gt(incidents.expiresAt, sql`now()`)
-)
-
-const temporaryRoomExpiry = sql`now() + make_interval(days => ${TEMPORARY_ROOM_DAYS})`
-
-export type RoomCredentials = {
-  passphrase?: string
-  ownerKey?: string | string[]
-  viewerId?: string
 }
 
 @Injectable()
@@ -90,41 +76,30 @@ export class IncidentsService {
       centerLat?: number
       zoom?: number
       passphrase?: string | null
-      createdBy?: string | null
     },
-    ownerId?: string
-  ): Promise<CreatedIncident> {
-    const hash =
-      input.passphrase && input.passphrase.length > 0
-        ? await hashPassphrase(input.passphrase)
-        : null
-    const createdBy = input.createdBy?.trim() || null
-    const ownerKey = ownerId ? null : createSecret()
-
+    owner: UserRow
+  ): Promise<SitacIncident> {
     const [row] = await getDb()
       .insert(incidents)
       .values({
         title: input.title.trim() || 'Intervento',
-        createdBy,
+        createdBy: owner.fullName,
         centerLng: input.centerLng ?? DEFAULT_CENTER.lng,
         centerLat: input.centerLat ?? DEFAULT_CENTER.lat,
         zoom: input.zoom ?? DEFAULT_CENTER.zoom,
-        passphraseHash: hash,
-        ownerKeyHash: ownerKey?.hash,
-        ownerId,
-        expiresAt: ownerId ? null : temporaryRoomExpiry,
+        passphraseHash: input.passphrase
+          ? await hashPassphrase(input.passphrase)
+          : null,
+        ownerId: owner.id,
       })
       .returning()
 
     if (!row) throw new Error('Failed to create incident')
-    return {
-      ...incidentFromRow(row, { viewerId: ownerId }),
-      ownerKey: ownerKey?.secret ?? null,
-    }
+    return incidentFromRow(row, { viewerId: owner.id })
   }
 
   async list(query: ListIncidentsQuery = {}): Promise<ListIncidentsResult> {
-    const filters = [isNotExpired]
+    const filters: SQL[] = []
 
     if (query.q) filters.push(ilike(incidents.title, likePattern(query.q)))
 
@@ -183,7 +158,7 @@ export class IncidentsService {
       const [row] = await getDb()
         .select()
         .from(incidents)
-        .where(and(eq(incidents.id, id), isNotExpired))
+        .where(eq(incidents.id, id))
         .limit(1)
       if (!row) throw new NotFoundException('Incident not found')
       return row
@@ -244,32 +219,18 @@ export class IncidentsService {
     return row
   }
 
-  private async assertCanManage(
-    id: string,
-    { passphrase, ownerKey, viewerId }: RoomCredentials,
-    ip?: string
-  ): Promise<IncidentRow> {
-    const row = await this.getRaw(id)
-    if (row.ownerId) {
-      if (row.ownerId === viewerId) return row
-      throw new ForbiddenException('Only the owner can change this room')
-    }
-    if (row.passphraseHash) return this.assertAccess(id, passphrase, ip)
-    if (matchesSecret(ownerKey, row.ownerKeyHash)) return row
-    throw new ForbiddenException('Only the creator can change an open room')
-  }
-
   async update(
     id: string,
-    credentials: RoomCredentials,
+    userId: string,
     input: {
       title?: string
       passphrase?: string | null
-    },
-    ip?: string
+    }
   ): Promise<SitacIncident> {
-    const current = await this.assertCanManage(id, credentials, ip)
-    const { viewerId } = credentials
+    const current = await this.getRaw(id)
+    if (current.ownerId !== userId) {
+      throw new ForbiddenException('Only the owner can change this room')
+    }
 
     const patch: Partial<Pick<IncidentRow, 'title' | 'passphraseHash'>> = {}
 
@@ -290,7 +251,7 @@ export class IncidentsService {
     }
 
     if (Object.keys(patch).length === 0) {
-      return incidentFromRow(current, { viewerId })
+      return incidentFromRow(current, { viewerId: userId })
     }
 
     const [row] = await getDb()
@@ -305,7 +266,7 @@ export class IncidentsService {
       incidentAccessChangedBus.next({ incidentId: id })
     }
 
-    return incidentFromRow(row, { viewerId })
+    return incidentFromRow(row, { viewerId: userId })
   }
 
   async claim(
@@ -319,8 +280,8 @@ export class IncidentsService {
     }
     const [row] = await getDb()
       .update(incidents)
-      .set({ ownerId: userId, ownerKeyHash: null, expiresAt: null })
-      .where(and(eq(incidents.id, id), isNull(incidents.ownerId), isNotExpired))
+      .set({ ownerId: userId, ownerKeyHash: null })
+      .where(and(eq(incidents.id, id), isNull(incidents.ownerId)))
       .returning()
     if (!row) throw new NotFoundException('Incident not found')
     return incidentFromRow(row, { viewerId: userId })
@@ -335,22 +296,6 @@ export class IncidentsService {
 
   async deleteRooms(ids: string[]): Promise<number> {
     return this.deleteWhere(inArray(incidents.id, ids))
-  }
-
-  async deleteExpiredRooms(): Promise<number> {
-    const isEmptyAfterADay = and(
-      isNull(incidents.ownerId),
-      lt(incidents.createdAt, sql`now() - interval '24 hours'`),
-      notExists(
-        getDb()
-          .select({ id: events.id })
-          .from(events)
-          .where(eq(events.incidentId, incidents.id))
-      )
-    )
-    return this.deleteWhere(
-      or(lte(incidents.expiresAt, sql`now()`), isEmptyAfterADay)
-    )
   }
 
   private async deleteWhere(where: SQL | undefined): Promise<number> {

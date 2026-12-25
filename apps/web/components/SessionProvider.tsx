@@ -11,7 +11,6 @@ import {
 } from 'react'
 import type { Account } from '@aib-sitac/core'
 import { getAccount } from '@/lib/account-api'
-import { clearActor, readActor, writeActor } from '@/lib/storage'
 
 type Session = {
   loading: boolean
@@ -37,9 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     getAccount()
       .then(current => {
-        if (cancelled) return
-        if (current?.fullName && !readActor()) writeActor(current.fullName)
-        setCurrentAccount(current)
+        if (!cancelled) setCurrentAccount(current)
       })
       .catch(() => {})
       .finally(() => {
@@ -51,8 +48,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setAccount = useCallback((next: Account | null) => {
-    if (!next) clearActor()
-    else if (next.fullName) writeActor(next.fullName)
     setCurrentAccount(next)
     setLoading(false)
   }, [])

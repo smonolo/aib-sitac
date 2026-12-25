@@ -13,7 +13,6 @@ import {
   type SQL,
 } from 'drizzle-orm'
 import {
-  TEMPORARY_ROOM_DAYS,
   type AdminIncident,
   type AdminIncidentFilter,
   type AdminOverview,
@@ -28,11 +27,7 @@ import { events, getDb, incidents, users } from '../db/index'
 
 type AdminQuery = { q?: string; page?: number; pageSize?: number }
 
-const isTemporary = and(
-  isNull(incidents.ownerId),
-  isNotNull(incidents.expiresAt)
-)
-const isLegacy = and(isNull(incidents.ownerId), isNull(incidents.expiresAt))
+const isUnowned = isNull(incidents.ownerId)
 
 const activity = sql`(
   SELECT count(*)::int AS changes,
@@ -45,8 +40,7 @@ const activity = sql`(
 const INCIDENT_FILTERS: Record<AdminIncidentFilter, SQL | undefined> = {
   all: undefined,
   account: isNotNull(incidents.ownerId),
-  temporary: isTemporary,
-  legacy: isLegacy,
+  unowned: isUnowned,
   empty: sql`NOT EXISTS (
     SELECT 1 FROM ${events} WHERE ${events.incidentId} = ${incidents.id}
   )`,
@@ -71,8 +65,7 @@ export class AdminService {
       db
         .select({
           all: count(),
-          temporary: sql<number>`count(*) FILTER (WHERE ${isTemporary})::int`,
-          legacy: sql<number>`count(*) FILTER (WHERE ${isLegacy})::int`,
+          unowned: sql<number>`count(*) FILTER (WHERE ${isUnowned})::int`,
         })
         .from(incidents),
       measureStorage(),
@@ -80,8 +73,7 @@ export class AdminService {
     return {
       users: accountTotals[0]?.value ?? 0,
       incidents: roomTotals[0]?.all ?? 0,
-      temporaryIncidents: roomTotals[0]?.temporary ?? 0,
-      legacyIncidents: roomTotals[0]?.legacy ?? 0,
+      unownedIncidents: roomTotals[0]?.unowned ?? 0,
       storageBytes,
       storageLimitBytes: STORAGE_LIMIT_BYTES,
     }
@@ -135,7 +127,6 @@ export class AdminService {
         createdAt: incident.createdAt.toISOString(),
         createdBy: incident.createdBy,
         hasPassphrase: incident.passphraseHash !== null,
-        expiresAt: incident.expiresAt?.toISOString() ?? null,
         lastActivityAt: lastActivityAt.toISOString(),
       })),
     }
@@ -173,17 +164,6 @@ export class AdminService {
         isAdmin: isAdmin(user),
       })),
     }
-  }
-
-  async expireLegacyIncidents(ids: string[]): Promise<number> {
-    const updated = await getDb()
-      .update(incidents)
-      .set({
-        expiresAt: sql`now() + make_interval(days => ${TEMPORARY_ROOM_DAYS})`,
-      })
-      .where(and(isLegacy, inArray(incidents.id, ids)))
-      .returning({ id: incidents.id })
-    return updated.length
   }
 
   async deleteUsers(ids: string[]): Promise<number> {

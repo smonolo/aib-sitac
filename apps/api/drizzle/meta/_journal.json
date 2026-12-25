@@ -29,6 +29,13 @@
       "when": 1798239722063,
       "tag": "0003_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798241095148,
+      "tag": "0004_rooms_never_expire",
+      "breakpoints": true
     }
   ]
 }

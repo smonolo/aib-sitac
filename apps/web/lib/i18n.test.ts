@@ -11,7 +11,7 @@ import {
 describe('copy catalog', () => {
   test('t returns Italian catalog', () => {
     expect(t().brand).toBe('AIB SITAC')
-    expect(t().tagline).toBe(copy.tagline)
+    expect(t().incidentsLead).toBe(copy.incidentsLead)
   })
 
   test('required operator strings exist', () => {

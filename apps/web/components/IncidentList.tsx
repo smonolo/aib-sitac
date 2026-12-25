@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import type {
   ListIncidentsQuery,
@@ -16,7 +16,7 @@ import { formatTemplate, t } from '@/lib/i18n'
 import { formatTs } from '@/lib/storage'
 import { usePagedList } from '@/lib/use-paged-list'
 
-const PAGE_SIZE = 6
+const PAGE_SIZE = 20
 
 type Props = {
   title: string
@@ -32,7 +32,6 @@ export function IncidentList({
   manageable = false,
 }: Props) {
   const c = t()
-  const titleId = useId()
   const list = usePagedList(load, PAGE_SIZE)
   const [managed, setManaged] = useState<SitacIncident | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -45,21 +44,16 @@ export function IncidentList({
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-labelledby={titleId}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 id={titleId} className="text-[20px] font-bold tracking-[-0.4px]">
-          {title}
-        </h2>
-        <Input
-          type="search"
-          value={list.search}
-          onChange={e => list.setSearch(e.target.value)}
-          placeholder={c.incidentsSearch}
-          aria-label={c.incidentsSearch}
-          className="sm:max-w-64"
-        />
-      </div>
-      <div className="overflow-hidden rounded-aib bg-aib-canvas dark:bg-aib-canvas-inverse">
+    <section className="flex flex-col gap-4" aria-label={title}>
+      <Input
+        type="search"
+        value={list.search}
+        onChange={e => list.setSearch(e.target.value)}
+        placeholder={c.incidentsSearch}
+        aria-label={c.incidentsSearch}
+        className="sm:max-w-80"
+      />
+      <div className="overflow-hidden rounded-aib bg-aib-surface dark:bg-aib-surface-dark">
         {list.loading ? (
           <p className="p-3 text-[13px] text-aib-muted dark:text-aib-muted-dark">
             {c.loading}
@@ -134,7 +128,6 @@ export function IncidentList({
         <RoomSettingsDialog
           open={settingsOpen}
           incident={managed}
-          passphrase={null}
           onClose={() => setSettingsOpen(false)}
           onIncidentChange={replaceIncident}
           onDeleted={() => {

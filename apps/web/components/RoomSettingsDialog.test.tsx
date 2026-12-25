@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { SitacIncident } from '@aib-sitac/core'
 import { claimIncident, deleteIncident, updateIncident } from '@/lib/api'
 import { useSession } from './SessionProvider'
-import { readOwnerKey, writeOwnerKey } from '@/lib/storage'
+import { readOwnerKey } from '@/lib/storage'
 import { RoomSettingsDialog } from './RoomSettingsDialog'
 
 jest.mock('@/lib/api', () => ({
@@ -39,49 +39,36 @@ const incident: SitacIncident = {
   centerLat: 45,
   zoom: 12,
   hasPassphrase: false,
-  expiresAt: null,
-  hasOwner: false,
-  isOwner: false,
+  hasOwner: true,
+  isOwner: true,
   schemaVersion: 1,
 }
+
+const unowned = { ...incident, hasOwner: false, isOwner: false }
 
 describe('RoomSettingsDialog', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    writeOwnerKey(incident.id, 'chiave')
+    window.localStorage.setItem('aib-sitac-owner:i1', 'chiave')
     signInAs(null)
   })
 
-  test('an open room can be changed only where it was created', () => {
+  test('a room from before accounts cannot be changed by others', () => {
     window.localStorage.clear()
-    render(
-      <RoomSettingsDialog
-        open
-        incident={incident}
-        passphrase={null}
-        onClose={() => {}}
-      />
-    )
-    expect(screen.getByText(/solo dal browser che lo ha creato/)).toBeVisible()
+    render(<RoomSettingsDialog open incident={unowned} onClose={() => {}} />)
+    expect(screen.getByText(/non appartiene a nessun account/)).toBeVisible()
     expect(screen.queryByLabelText('Titolo')).toBeNull()
-    expect(screen.queryByLabelText('Password')).toBeNull()
   })
 
   test('offers to remove the password only when there is one', () => {
     const { rerender } = render(
-      <RoomSettingsDialog
-        open
-        incident={incident}
-        passphrase={null}
-        onClose={() => {}}
-      />
+      <RoomSettingsDialog open incident={incident} onClose={() => {}} />
     )
     expect(screen.queryByRole('button', { name: 'Rimuovi' })).toBeNull()
     rerender(
       <RoomSettingsDialog
         open
         incident={{ ...incident, hasPassphrase: true }}
-        passphrase="bosco"
         onClose={() => {}}
       />
     )
@@ -99,7 +86,6 @@ describe('RoomSettingsDialog', () => {
       <RoomSettingsDialog
         open
         incident={incident}
-        passphrase={null}
         onClose={() => {}}
         onPassphraseChanging={changing => steps.push(`changing ${changing}`)}
         onPassphraseChange={next => steps.push(`password ${next}`)}
@@ -115,19 +101,14 @@ describe('RoomSettingsDialog', () => {
         'changing false',
       ])
     )
-    expect(updateIncident).toHaveBeenCalledWith(
-      'i1',
-      { passphrase: 'bosco' },
-      { passphrase: null, ownerKey: 'chiave' }
-    )
+    expect(updateIncident).toHaveBeenCalledWith('i1', { passphrase: 'bosco' })
   })
 
   test('the password of an account room does not let others manage it', () => {
     render(
       <RoomSettingsDialog
         open
-        incident={{ ...incident, hasPassphrase: true, hasOwner: true }}
-        passphrase="bosco"
+        incident={{ ...incident, hasPassphrase: true, isOwner: false }}
         onClose={() => {}}
       />
     )
@@ -138,29 +119,26 @@ describe('RoomSettingsDialog', () => {
     ).toBeNull()
   })
 
-  test('a temporary room can be kept only after signing in', async () => {
-    const temporary = { ...incident, expiresAt: '2026-10-08T10:00:00.000Z' }
-    const kept = { ...incident, hasOwner: true, isOwner: true }
-    jest.mocked(claimIncident).mockResolvedValue(kept)
+  test('its creator can save it after signing in', async () => {
+    jest.mocked(claimIncident).mockResolvedValue(incident)
     const onIncidentChange = jest.fn()
     const { rerender } = render(
       <RoomSettingsDialog
         open
-        incident={temporary}
-        passphrase={null}
+        incident={unowned}
         onClose={() => {}}
         onIncidentChange={onIncidentChange}
       />
     )
-    expect(
-      screen.getByRole('link', { name: 'Accedi per conservarlo' })
-    ).toHaveAttribute('href', '/login?next=%2Fi%2Fi1')
+    expect(screen.getByRole('link', { name: 'Accedi' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fi%2Fi1'
+    )
     signInAs(account)
     rerender(
       <RoomSettingsDialog
         open
-        incident={{ ...temporary }}
-        passphrase={null}
+        incident={{ ...unowned }}
         onClose={() => {}}
         onIncidentChange={onIncidentChange}
       />
@@ -168,7 +146,7 @@ describe('RoomSettingsDialog', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Salva nel mio account' }))
-    await waitFor(() => expect(onIncidentChange).toHaveBeenCalledWith(kept))
+    await waitFor(() => expect(onIncidentChange).toHaveBeenCalledWith(incident))
     expect(claimIncident).toHaveBeenCalledWith('i1', 'chiave')
     expect(readOwnerKey('i1')).toBeNull()
   })
@@ -180,8 +158,7 @@ describe('RoomSettingsDialog', () => {
     render(
       <RoomSettingsDialog
         open
-        incident={{ ...incident, hasOwner: true, isOwner: true }}
-        passphrase={null}
+        incident={incident}
         onClose={() => {}}
         onDeleted={onDeleted}
       />

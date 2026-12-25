@@ -88,15 +88,10 @@ export type SitacIncident = {
   centerLat: number
   zoom: number
   hasPassphrase: boolean
-  expiresAt: string | null
   hasOwner: boolean
   isOwner: boolean
   schemaVersion: number
 }
-
-export type CreatedIncident = SitacIncident & { ownerKey: string | null }
-
-export const TEMPORARY_ROOM_DAYS = 7
 
 export const ACCOUNT_PASSWORD_MIN_LENGTH = 10
 export const ACCOUNT_PASSWORD_MAX_LENGTH = 200
@@ -144,8 +139,7 @@ export type ListIncidentsResult = Page<SitacIncident>
 export const ADMIN_INCIDENT_FILTERS = [
   'all',
   'account',
-  'temporary',
-  'legacy',
+  'unowned',
   'empty',
   'inactive',
 ] as const
@@ -157,8 +151,7 @@ export const ADMIN_BATCH_LIMIT = 100
 export type AdminOverview = {
   users: number
   incidents: number
-  temporaryIncidents: number
-  legacyIncidents: number
+  unownedIncidents: number
   storageBytes: number
   storageLimitBytes: number
 }
@@ -170,7 +163,6 @@ export type AdminIncident = {
   createdBy: string | null
   ownerEmail: string | null
   hasPassphrase: boolean
-  expiresAt: string | null
   changes: number
   bytes: number
   lastActivityAt: string

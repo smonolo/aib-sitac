@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { FULL_NAME_MAX_LENGTH } from '@aib-sitac/core'
 import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { renameAccount } from '@/lib/account-api'
+import { accountErrorMessage } from '@/lib/account-error'
 import { t } from '@/lib/i18n'
 import { withNextPath } from '@/lib/next-path'
 import { clearActor, readActor, writeActor } from '@/lib/storage'
@@ -21,25 +24,41 @@ type Props = {
 export function ActorDialog({ open, onClose, onChange }: Props) {
   const c = t()
   const pathname = usePathname()
-  const { account } = useSession()
+  const { account, setAccount } = useSession()
   const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [hasSaved, setHasSaved] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    const current = readActor()
+    const current = account ? '' : readActor()
+    setError(null)
     setDraft(current)
     setHasSaved(Boolean(current))
-  }, [open])
+  }, [account, open])
 
-  const save = (e: FormEvent) => {
+  const save = async (e: FormEvent) => {
     e.preventDefault()
     const next = draft.trim()
-    writeActor(next)
-    setHasSaved(Boolean(next))
+    if (!next) return
+    if (account) {
+      setBusy(true)
+      setError(null)
+      try {
+        setAccount(await renameAccount(next))
+      } catch (err) {
+        setError(accountErrorMessage(err))
+        return
+      } finally {
+        setBusy(false)
+      }
+    } else {
+      writeActor(next)
+    }
     onChange?.(next)
-    if (next) onClose()
+    onClose()
   }
 
   const clearName = () => {
@@ -56,10 +75,11 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
       closeLabel={c.textDialogCancel}
       initialFocus={inputRef}
       onClose={onClose}
-      onSubmit={save}
+      busy={busy}
+      onSubmit={e => void save(e)}
     >
       <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
-        {c.actorDialogHint}
+        {account ? c.settingsNameHint : c.actorDialogHint}
       </p>
 
       <div className="flex flex-col gap-2">
@@ -70,12 +90,22 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
           value={draft}
           onChange={e => setDraft(e.target.value)}
           placeholder={c.actorPlaceholder}
-          autoComplete="nickname"
+          autoComplete="name"
+          maxLength={FULL_NAME_MAX_LENGTH}
         />
       </div>
+      {error ? (
+        <p className="aib-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-2">
-        <Button type="submit" className="w-full" disabled={!draft.trim()}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={busy || !draft.trim()}
+        >
           {c.actorDialogSave}
         </Button>
         {hasSaved ? (
@@ -89,26 +119,14 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
           </Button>
         ) : null}
       </div>
-      <p className="border-t border-aib-border pt-4 text-[13px] leading-snug dark:border-aib-border-dark">
-        {account ? (
-          <Link href="/account" className="aib-link">
-            {c.accountOpen}
+      {account ? null : (
+        <p className="border-t border-aib-border pt-4 text-[13px] leading-snug text-aib-muted dark:border-aib-border-dark dark:text-aib-muted-dark">
+          {c.actorHasAccount}{' '}
+          <Link href={withNextPath('/login', pathname)} className="aib-link">
+            {c.signIn}
           </Link>
-        ) : (
-          <>
-            <Link href={withNextPath('/login', pathname)} className="aib-link">
-              {c.signIn}
-            </Link>
-            {' · '}
-            <Link
-              href={withNextPath('/register', pathname)}
-              className="aib-link"
-            >
-              {c.signUp}
-            </Link>
-          </>
-        )}
-      </p>
+        </p>
+      )}
     </AppDialog>
   )
 }

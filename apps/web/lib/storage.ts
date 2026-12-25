@@ -14,10 +14,6 @@ export function readOwnerKey(incidentId: string): string | null {
   return window.localStorage.getItem(ownerKey(incidentId))
 }
 
-export function writeOwnerKey(incidentId: string, key: string): void {
-  window.localStorage.setItem(ownerKey(incidentId), key)
-}
-
 export function clearOwnerKey(incidentId: string): void {
   window.localStorage.removeItem(ownerKey(incidentId))
 }
