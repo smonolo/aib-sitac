@@ -1,5 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common'
-import { asc, eq } from 'drizzle-orm'
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
+import { asc, count, eq } from 'drizzle-orm'
 import type {
   DeleteFeaturePayload,
   EventOp,
@@ -7,7 +12,8 @@ import type {
   UpsertFeaturePayload,
 } from '@aib-sitac/core'
 import { events, getDb, type EventRow } from '../db/index'
-import { MAX_EVENTS_PER_ROOM } from '../common/validation'
+import { STORAGE_LIMIT_BYTES, storageGuard } from '../common/capacity'
+import { MAX_EVENTS_PER_ROOM, MAX_EVENTS_READ } from '../common/validation'
 import { incidentEventBus } from './bus'
 import { IncidentsService } from '../incidents/incidents.service'
 
@@ -22,6 +28,16 @@ function toEvent(row: EventRow): SitacEvent {
     op: row.op,
     payload: row.payload,
   } as SitacEvent
+}
+
+function isMissingRoomError(err: unknown): boolean {
+  const cause = err instanceof Error ? err.cause : undefined
+  return (
+    typeof cause === 'object' &&
+    cause !== null &&
+    'code' in cause &&
+    cause.code === '23503'
+  )
 }
 
 @Injectable()
@@ -41,7 +57,7 @@ export class EventsService {
       .from(events)
       .where(eq(events.incidentId, incidentId))
       .orderBy(asc(events.ts), asc(events.createdAt))
-      .limit(MAX_EVENTS_PER_ROOM)
+      .limit(MAX_EVENTS_READ)
     return rows.map(toEvent)
   }
 
@@ -57,6 +73,15 @@ export class EventsService {
   ): Promise<SitacEvent> {
     await this.incidents.assertAccess(incidentId, passphrase, ip)
 
+    await storageGuard.assertBelow(STORAGE_LIMIT_BYTES)
+    const [stored] = await getDb()
+      .select({ value: count() })
+      .from(events)
+      .where(eq(events.incidentId, incidentId))
+    if (Number(stored?.value ?? 0) >= MAX_EVENTS_PER_ROOM) {
+      throw new ConflictException('Room is full')
+    }
+
     const [row] = await getDb()
       .insert(events)
       .values({
@@ -66,8 +91,15 @@ export class EventsService {
         payload: input.payload,
       })
       .returning()
+      .catch((err: unknown) => {
+        if (isMissingRoomError(err)) {
+          throw new NotFoundException('Incident not found')
+        }
+        throw err
+      })
 
     if (!row) throw new Error('Failed to append event')
+    storageGuard.recordEvent(input.payload)
     const event = toEvent(row)
     incidentEventBus.next({ incidentId, event })
     return event

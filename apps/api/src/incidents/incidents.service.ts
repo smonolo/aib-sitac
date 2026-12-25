@@ -4,17 +4,36 @@ import {
   HttpException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common'
-import { and, count, desc, eq, ilike, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  lt,
+  notExists,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import {
   DEFAULT_CENTER,
   ROME_TZ,
+  type CreatedIncident,
   type ListIncidentsQuery,
   type ListIncidentsResult,
   type SitacIncident,
 } from '@aib-sitac/core'
-import { getDb, incidents, type IncidentRow } from '../db/index'
+import { events, getDb, incidents, type IncidentRow } from '../db/index'
+import {
+  MAX_ROOMS_PER_DAY,
+  ROOM_CREATION_LIMIT_BYTES,
+  storageGuard,
+} from '../common/capacity'
+import { createOwnerKey, matchesOwnerKey } from '../common/owner-key'
 import {
   hashPassphrase,
   passphraseFailLimiter,
@@ -33,6 +52,17 @@ function isLikelyDbInputError(err: unknown): boolean {
 
 @Injectable()
 export class IncidentsService {
+  async assertCanCreate(): Promise<void> {
+    await storageGuard.assertBelow(ROOM_CREATION_LIMIT_BYTES)
+    const [row] = await getDb()
+      .select({ value: count() })
+      .from(incidents)
+      .where(gte(incidents.createdAt, sql`now() - interval '24 hours'`))
+    if (Number(row?.value ?? 0) >= MAX_ROOMS_PER_DAY) {
+      throw new ServiceUnavailableException('Daily room limit reached')
+    }
+  }
+
   async create(input: {
     title: string
     centerLng?: number
@@ -40,12 +70,13 @@ export class IncidentsService {
     zoom?: number
     passphrase?: string | null
     createdBy?: string | null
-  }): Promise<SitacIncident> {
+  }): Promise<CreatedIncident> {
     const hash =
       input.passphrase && input.passphrase.length > 0
         ? await hashPassphrase(input.passphrase)
         : null
     const createdBy = input.createdBy?.trim() || null
+    const { ownerKey, ownerKeyHash } = createOwnerKey()
 
     const [row] = await getDb()
       .insert(incidents)
@@ -56,11 +87,12 @@ export class IncidentsService {
         centerLat: input.centerLat ?? DEFAULT_CENTER.lat,
         zoom: input.zoom ?? DEFAULT_CENTER.zoom,
         passphraseHash: hash,
+        ownerKeyHash,
       })
       .returning()
 
     if (!row) throw new Error('Failed to create incident')
-    return incidentFromRow(row)
+    return { ...incidentFromRow(row), ownerKey }
   }
 
   async list(query: ListIncidentsQuery = {}): Promise<ListIncidentsResult> {
@@ -179,6 +211,7 @@ export class IncidentsService {
   async update(
     id: string,
     passphrase: string | undefined,
+    ownerKey: string | string[] | undefined,
     input: {
       title?: string
       passphrase?: string | null
@@ -186,6 +219,12 @@ export class IncidentsService {
     ip?: string
   ): Promise<SitacIncident> {
     const current = await this.assertAccess(id, passphrase, ip)
+    if (
+      !current.passphraseHash &&
+      !matchesOwnerKey(ownerKey, current.ownerKeyHash)
+    ) {
+      throw new ForbiddenException('Only the creator can change an open room')
+    }
 
     const patch: Partial<Pick<IncidentRow, 'title' | 'passphraseHash'>> = {}
 
@@ -224,13 +263,24 @@ export class IncidentsService {
     return incidentFromRow(row)
   }
 
-  async delete(
-    id: string,
-    passphrase: string | undefined,
-    ip?: string
-  ): Promise<void> {
-    await this.assertAccess(id, passphrase, ip)
-    await getDb().delete(incidents).where(eq(incidents.id, id))
-    incidentAccessChangedBus.next({ incidentId: id })
+  async deleteEmptyRooms(): Promise<number> {
+    const deleted = await getDb()
+      .delete(incidents)
+      .where(
+        and(
+          lt(incidents.createdAt, sql`now() - interval '24 hours'`),
+          notExists(
+            getDb()
+              .select({ id: events.id })
+              .from(events)
+              .where(eq(events.incidentId, incidents.id))
+          )
+        )
+      )
+      .returning({ id: incidents.id })
+    for (const { id } of deleted) {
+      incidentAccessChangedBus.next({ incidentId: id })
+    }
+    return deleted.length
   }
 }

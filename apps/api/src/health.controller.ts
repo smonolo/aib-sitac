@@ -1,6 +1,7 @@
 import { Controller, Get, Req } from '@nestjs/common'
 import type { Request } from 'express'
-import { RateLimiter, clientIp, tooManyRequests } from './common/security'
+import { clientIp } from './common/client-ip'
+import { RateLimiter, tooManyRequests } from './common/security'
 import { getPool } from './db/index'
 
 const healthLimiter = new RateLimiter(60, 60_000)

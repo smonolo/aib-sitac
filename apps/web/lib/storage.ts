@@ -6,6 +6,18 @@ function passKey(incidentId: string): string {
   return `aib-sitac-pass:${incidentId}`
 }
 
+function ownerKey(incidentId: string): string {
+  return `aib-sitac-owner:${incidentId}`
+}
+
+export function readOwnerKey(incidentId: string): string | null {
+  return window.localStorage.getItem(ownerKey(incidentId))
+}
+
+export function writeOwnerKey(incidentId: string, key: string): void {
+  window.localStorage.setItem(ownerKey(incidentId), key)
+}
+
 export function readActor(): string {
   return window.localStorage.getItem(ACTOR_KEY) ?? ''
 }

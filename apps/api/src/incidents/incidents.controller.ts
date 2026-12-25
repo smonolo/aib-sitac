@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Headers,
   HttpException,
@@ -19,10 +18,10 @@ import {
   PASSPHRASE_MAX_LENGTH,
   PASSPHRASE_MIN_LENGTH,
   RateLimiter,
-  clientIp,
   normalizePassphraseHeader,
   tooManyRequests,
 } from '../common/security'
+import { clientIp } from '../common/client-ip'
 import { parseUuidParam } from '../common/validation'
 import { IncidentsService } from './incidents.service'
 
@@ -70,7 +69,11 @@ const listSchema = z
   })
   .strict()
 
-const createLimiter = new RateLimiter(20, 60_000)
+const HOUR_MS = 60 * 60_000
+
+const createAttemptLimiter = new RateLimiter(20, 60_000)
+const createHourlyLimiter = new RateLimiter(5, HOUR_MS)
+const createDailyLimiter = new RateLimiter(15, 24 * HOUR_MS)
 const listLimiter = new RateLimiter(120, 60_000)
 const getLimiter = new RateLimiter(120, 60_000)
 const mutateLimiter = new RateLimiter(30, 60_000)
@@ -84,10 +87,14 @@ export class IncidentsController {
   @Post()
   async create(@Body() body: unknown, @Req() req: Request) {
     const ip = clientIp(req)
-    if (!createLimiter.check(ip)) throw tooManyRequests()
+    if (!createAttemptLimiter.check(ip)) throw tooManyRequests()
     const parsed = createSchema.safeParse(body)
     if (!parsed.success) {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
+    }
+    await this.incidents.assertCanCreate()
+    if (!createHourlyLimiter.check(ip) || !createDailyLimiter.check(ip)) {
+      throw tooManyRequests()
     }
     return this.incidents.create(parsed.data)
   }
@@ -128,6 +135,7 @@ export class IncidentsController {
     @Param('id') id: string,
     @Body() body: unknown,
     @Headers('x-passphrase') passphraseHeader: string | string[] | undefined,
+    @Headers('x-owner-key') ownerKey: string | string[] | undefined,
     @Req() req: Request
   ) {
     const ip = clientIp(req)
@@ -139,24 +147,9 @@ export class IncidentsController {
     return this.incidents.update(
       parseUuidParam(id),
       normalizePassphraseHeader(passphraseHeader),
+      ownerKey,
       parsed.data,
       ip
     )
-  }
-
-  @Delete(':id')
-  async remove(
-    @Param('id') id: string,
-    @Headers('x-passphrase') passphraseHeader: string | string[] | undefined,
-    @Req() req: Request
-  ) {
-    const ip = clientIp(req)
-    if (!mutateLimiter.check(ip)) throw tooManyRequests()
-    await this.incidents.delete(
-      parseUuidParam(id),
-      normalizePassphraseHeader(passphraseHeader),
-      ip
-    )
-    return { ok: true }
   }
 }

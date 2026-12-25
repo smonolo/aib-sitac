@@ -29,6 +29,7 @@ export const incidents = aibSitac.table('incidents', {
     .default(DEFAULT_CENTER.lat),
   zoom: doublePrecision('zoom').notNull().default(DEFAULT_CENTER.zoom),
   passphraseHash: text('passphrase_hash'),
+  ownerKeyHash: text('owner_key_hash'),
   schemaVersion: integer('schema_version').notNull().default(1),
 })
 

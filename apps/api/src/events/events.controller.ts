@@ -17,10 +17,10 @@ import { Observable, filter, map } from 'rxjs'
 import {
   ConnectionTracker,
   RateLimiter,
-  clientIp,
   normalizePassphraseHeader,
   tooManyRequests,
 } from '../common/security'
+import { clientIp } from '../common/client-ip'
 import {
   appendEventSchema,
   assertPayloadSize,
@@ -31,6 +31,7 @@ import { incidentAccessChangedBus, incidentEventBus } from './bus'
 import { EventsService } from './events.service'
 
 const appendLimiter = new RateLimiter(120, 60_000)
+const appendDailyLimiter = new RateLimiter(3_000, 24 * 60 * 60_000)
 const listLimiter = new RateLimiter(180, 60_000)
 const sseConnectLimiter = new RateLimiter(30, 60_000)
 const sseByIp = new ConnectionTracker(20)
@@ -64,7 +65,7 @@ export class EventsController {
   ) {
     const id = parseUuidParam(incidentId)
     const ip = clientIp(req)
-    if (!appendLimiter.check(`${ip}:${id}`)) throw tooManyRequests()
+    if (!appendLimiter.check(ip)) throw tooManyRequests()
 
     const parsed = appendEventSchema.safeParse(body)
     if (!parsed.success) {
@@ -76,6 +77,8 @@ export class EventsController {
     } catch {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
     }
+
+    if (!appendDailyLimiter.check(ip)) throw tooManyRequests()
 
     return this.events.append(
       id,

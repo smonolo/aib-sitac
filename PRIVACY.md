@@ -1,6 +1,6 @@
 # Privacy Policy — AIB SITAC
 
-**Last updated:** 29 October 2026
+**Last updated:** 25 December 2026
 
 AIB SITAC is an independent, unofficial web app for tactical wildfire (incendio boschivo) situation maps. It is open to anyone and is **not** affiliated with Protezione Civile, Vigili del Fuoco, Regione Lombardia, or any other public institution.
 
@@ -10,6 +10,8 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 
 - Incident metadata and the append-only event log (marks) are stored in a **PostgreSQL database** operated for this product when you create or join a room.
 - The **home interventi list** (and the list API) is **public**: each room includes title, creation date (`Europe/Rome`), optional creator display name (`createdBy`), and whether it is password-protected. Map center/zoom for protected rooms are **not** exposed on the list (only after unlock). Opening a room and seeing map marks still requires the link and, if set, the password.
+- To prevent abuse, the API keeps visitors' IP addresses in memory for about a day to count requests. They are not written to the database.
+- Rooms that never had a mark are deleted automatically after 24 hours. Other rooms have no automatic expiry.
 - **No user accounts** in v1. Access is the intervento link, plus an optional password.
 - **No analytics SDK** is included by default.
 - Display name (profile on home/map; no login) is stored in browser `localStorage` and, when you add or remove a mark, is copied onto that event in the room timeline.
@@ -27,13 +29,15 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 | Password hash (optional)                                               | Database                  | Protect edit/view access                                                                    |
 | Map events (geometry, symbols, notes, timestamps, optional actor name) | Database                  | Collaborative SITAC + timeline replay                                                       |
 | Optional display name (home/map profile; no login)                     | Browser `localStorage`    | Creator on new rooms + label on marks                                                       |
+| Room creator key (random; only its hash is in the database)            | Browser `localStorage`    | Let the creator rename an open room or set its password                                     |
+| Visitor IP address                                                     | API memory only           | Limit abuse                                                                                 |
 | Theme preference (system / light / dark)                               | Browser `localStorage`    | Remember UI theme                                                                           |
 | Map tile requests (zoom/x/y)                                           | HOT OSM tile servers      | Render the map background                                                                   |
 | Room password after unlock                                             | Browser `sessionStorage`  | Re-open the room in the same session                                                        |
 
 ## Access & room passwords
 
-- Open rooms (no password): anyone with the link can view and edit; live updates use Server-Sent Events. If a password is added later, open SSE clients are disconnected and must unlock again.
+- Open rooms (no password): anyone can find them in the home list, view and edit the map; only the browser that created the room can rename it or set a password; live updates use Server-Sent Events. If a password is added later, open SSE clients are disconnected and must unlock again.
 - Protected rooms: the UI first calls a public gate (`hasPassphrase` only, same flag as the home list), then opens the map shell with an unclosable password dialog and makes **no** incident/event/SSE requests until unlock succeeds. Every read/write (incident get, events list/append, SSE connect) requires the password via `X-Passphrase` only (never in the URL). The API stores a salted scrypt hash, not the password itself. Wrong-password attempts are rate-limited. Minimum length is 4 characters when set. Changing or removing the password disconnects live listeners for that room.
 - After unlock, the password stays in `sessionStorage` for that room until the browser session ends.
 - Optional display name stays in `localStorage`; when you create a room it may be stored as `createdBy`, and when you mark the map it is copied onto that event as `actorLabel`.

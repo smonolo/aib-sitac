@@ -55,10 +55,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 }
 
-export function clientIp(req: Request | undefined): string {
-  return req?.ip || req?.socket?.remoteAddress || 'unknown'
-}
-
 export function tooManyRequests(): HttpException {
   return new HttpException('Too many requests', HttpStatus.TOO_MANY_REQUESTS)
 }
@@ -123,6 +119,7 @@ export async function verifyPassphrase(
 
 export class RateLimiter {
   private readonly hits = new Map<string, number[]>()
+  private lastPrunedAt = 0
 
   constructor(
     private readonly limit: number,
@@ -140,7 +137,10 @@ export class RateLimiter {
     }
     recent.push(now)
     this.hits.set(key, recent)
-    if (this.hits.size > 10_000) this.prune(windowStart)
+    if (now - this.lastPrunedAt > 60_000) {
+      this.lastPrunedAt = now
+      this.prune(windowStart)
+    }
     return true
   }
 

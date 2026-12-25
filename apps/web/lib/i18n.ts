@@ -8,12 +8,12 @@ export const copy = {
   unofficial:
     'Strumento indipendente e non ufficiale. Non affiliato a Protezione Civile, Vigili del Fuoco o altre istituzioni.',
   createTitle: 'Nuovo intervento',
-  homeModeOpen: 'Cerca',
-  homeModeCreate: 'Crea',
   titleLabel: 'Titolo',
   titlePlaceholder: 'es. Incendio Val di …',
   passphraseLabel: 'Password (opzionale)',
-  passphraseHint: 'Chi ha il link e la password può modificare la mappa.',
+  createHint:
+    'Senza password, chiunque può aprire l’intervento dall’elenco e modificare la mappa. Gli interventi senza segni vengono eliminati dopo 24 ore.',
+  createTooMany: 'Hai creato troppi interventi. Riprova più tardi.',
   actorLabel: 'Nome',
   actorPlaceholder: 'es. Sala / Caposquadra',
   actorDialogTitle: 'Il tuo nome',
@@ -24,6 +24,7 @@ export const copy = {
   actorDialogOpen: 'Profilo',
   actorRequired: 'Imposta un nome prima di modificare la mappa.',
   createCta: 'Crea intervento',
+  incidentsTitle: 'Interventi',
   incidentsEmpty: 'Nessun intervento trovato.',
   incidentsLocked: 'Protetto',
   incidentsSearch: 'Cerca per titolo',
@@ -75,7 +76,10 @@ export const copy = {
   roomPassSet: 'Imposta',
   roomPassRemove: 'Rimuovi',
   roomPassProtected: 'Protetto da password',
-  roomPassOpenHint: 'Senza password — chiunque col link può modificare',
+  roomPassOpenHint:
+    'Senza password: chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
+  roomOwnerOnly:
+    'Titolo e password di un intervento senza password si cambiano solo dal browser che lo ha creato.',
   roomPassPlaceholder: 'Nuova password (min. 4)',
   roomPassTooShort: 'Password: minimo 4 caratteri',
   roomSaved: 'Salvato',
@@ -126,6 +130,10 @@ export const copy = {
   errorPassphrase: 'Serve la password di questo intervento.',
   errorNotFound: 'Intervento non trovato.',
   errorTooManyRequests: 'Troppe richieste. Attendi un momento e riprova.',
+  errorRoomFull:
+    'Questa mappa ha raggiunto il limite di 2.000 modifiche. Crea un nuovo intervento.',
+  errorUnavailable:
+    'Il servizio non è disponibile al momento. Riprova più tardi.',
   markNotSaved: 'Segno non salvato.',
   markNotDeleted: 'Segno non eliminato.',
   mapLabel: 'Mappa',

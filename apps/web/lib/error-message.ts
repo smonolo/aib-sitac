@@ -14,8 +14,12 @@ export function errorMessage(err: unknown): string {
       return c.errorPassphrase
     case 404:
       return c.errorNotFound
+    case 409:
+      return c.errorRoomFull
     case 429:
       return c.errorTooManyRequests
+    case 503:
+      return c.errorUnavailable
     default:
       return c.errorGeneric
   }

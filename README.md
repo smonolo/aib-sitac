@@ -14,12 +14,12 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 
 ## Features (v1)
 
-- Create an **intervento** room (optional password); open rooms from the home card (**Cerca** list with title search + pagination, or **Crea**); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
+- Create an **intervento** room (optional password); open rooms from the home list (title search + pagination); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
 - Rooms open framed on their current marks (or on the marks of the shared `?step=N`); rooms without marks open on the center saved at creation
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
 - **Cursore** mode to select marks; **Sposta** to drag-reposition then **Termina** (live only); **Modifica** to edit text-mark labels; draw **Freccia** / **Forma** / **Testo** (plus tactical symbols); soft-delete via tombstone events
 - **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the local profile name recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
-- Home + map: no site navbar/footer; works on phone and desktop. **Home** = centered card with **Cerca** / **Crea**, About + theme + profile. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + profile/theme; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
+- Home + map: no site navbar/footer; works on phone and desktop. **Home** = dark terrain panel (About + theme + profile) beside the create form and the public list. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + profile/theme; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
 - **Light and dark** UI (follows system by default; toggle on home and in the map sidebar)
 - Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map)
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
@@ -73,12 +73,30 @@ Same Compose file, pick what you need. This project typically:
 - **DB** → external Postgres via `API_DATABASE_URL` (Compose api service; leave `db` off)
 - **TLS** → whatever already runs on the VM (point it at `localhost:$API_PORT`)
 
-CORS and trust-proxy are hardcoded in the API. Schema migrations live in `apps/api/drizzle/` and are applied on API startup (Drizzle Kit). Existing DBs that already have tables are baselined automatically so only new migrations run.
+CORS and the trusted Cloudflare / private proxy ranges are hardcoded in the API. Schema migrations live in `apps/api/drizzle/` and are applied on API startup (Drizzle Kit). Existing DBs that already have tables are baselined automatically so only new migrations run.
 
 ```bash
 npm run db:generate   # after editing apps/api/src/db/schema.ts → apps/api/drizzle/
 npm run db:migrate    # optional; API startup also migrates
 ```
+
+## Abuse protection
+
+- Per visitor: 5 new rooms per hour and 15 per day; 120 marks per minute and 3,000 per day
+- Overall: 200 new rooms per day; new rooms pause at 400 MB of stored data and new marks at 500 MB, while reading keeps working
+- Per room: 2,000 changes
+- Rooms that never had a mark are deleted after 24 hours. Other rooms never expire
+- Only the browser that created an open room can rename it or set its password
+
+List or delete rooms by hand:
+
+```bash
+npm run rooms list
+npm run rooms delete <id>
+docker compose exec api node apps/api/dist/rooms.js list   # on the VM
+```
+
+`npm run rooms` acts on the database in `DATABASE_URL`, and deleting a room cannot be undone.
 
 ## Privacy notes
 

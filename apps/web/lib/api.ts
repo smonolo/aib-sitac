@@ -1,4 +1,5 @@
 import type {
+  CreatedIncident,
   ListIncidentsQuery,
   ListIncidentsResult,
   SitacEvent,
@@ -21,6 +22,10 @@ export function isPassphraseError(err: unknown): boolean {
 
 export function isNotFoundError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404
+}
+
+export function isTooManyRequestsError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 429
 }
 
 function apiBase(): string {
@@ -78,7 +83,7 @@ async function parseJson<T>(res: Response): Promise<T> {
 
 export async function createIncident(
   input: CreateIncidentInput
-): Promise<SitacIncident> {
+): Promise<CreatedIncident> {
   const res = await request(`${apiBase()}/api/incidents`, {
     ...fetchDefaults,
     method: 'POST',
@@ -135,12 +140,15 @@ type UpdateIncidentInput = {
 export async function updateIncident(
   id: string,
   input: UpdateIncidentInput,
-  passphrase?: string | null
+  access: { passphrase: string | null; ownerKey: string | null }
 ): Promise<SitacIncident> {
   const res = await request(`${apiBase()}/api/incidents/${id}`, {
     ...fetchDefaults,
     method: 'PATCH',
-    headers: headers(passphrase),
+    headers: {
+      ...headers(access.passphrase),
+      ...(access.ownerKey ? { 'X-Owner-Key': access.ownerKey } : {}),
+    },
     body: JSON.stringify(input),
   })
   return parseJson(res)

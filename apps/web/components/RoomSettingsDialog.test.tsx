@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SitacIncident } from '@aib-sitac/core'
 import { updateIncident } from '@/lib/api'
+import { writeOwnerKey } from '@/lib/storage'
 import { RoomSettingsDialog } from './RoomSettingsDialog'
 
 jest.mock('@/lib/api', () => ({
@@ -22,6 +23,26 @@ const incident: SitacIncident = {
 }
 
 describe('RoomSettingsDialog', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    writeOwnerKey(incident.id, 'chiave')
+  })
+
+  test('an open room can be changed only where it was created', () => {
+    window.localStorage.clear()
+    render(
+      <RoomSettingsDialog
+        open
+        incident={incident}
+        passphrase={null}
+        onClose={() => {}}
+      />
+    )
+    expect(screen.getByText(/solo dal browser che lo ha creato/)).toBeVisible()
+    expect(screen.queryByLabelText('Titolo')).toBeNull()
+    expect(screen.queryByLabelText('Password')).toBeNull()
+  })
+
   test('offers to remove the password only when there is one', () => {
     const { rerender } = render(
       <RoomSettingsDialog
@@ -69,6 +90,11 @@ describe('RoomSettingsDialog', () => {
         'password bosco',
         'changing false',
       ])
+    )
+    expect(updateIncident).toHaveBeenCalledWith(
+      'i1',
+      { passphrase: 'bosco' },
+      { passphrase: null, ownerKey: 'chiave' }
     )
   })
 })

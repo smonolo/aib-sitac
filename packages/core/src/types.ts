@@ -91,6 +91,8 @@ export type SitacIncident = {
   schemaVersion: number
 }
 
+export type CreatedIncident = SitacIncident & { ownerKey: string }
+
 export type NamedMoment = {
   eventId: string
   ts: string

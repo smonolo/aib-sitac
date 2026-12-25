@@ -18,16 +18,7 @@ const CORS_ORIGINS = [
   'http://127.0.0.1:3000',
 ] as const
 
-const JSON_BODY_LIMIT = '256kb'
-
-function applyTrustProxy(app: {
-  getHttpAdapter: () => {
-    getInstance: () => { set: (k: string, v: unknown) => void }
-  }
-}): void {
-  if (process.env.NODE_ENV !== 'production') return
-  app.getHttpAdapter().getInstance().set('trust proxy', 1)
-}
+const JSON_BODY_LIMIT = '32kb'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -35,13 +26,12 @@ async function bootstrap() {
     cors: {
       origin: [...CORS_ORIGINS],
       credentials: false,
-      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-Passphrase'],
+      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'X-Passphrase', 'X-Owner-Key'],
       maxAge: 86400,
     },
   })
 
-  applyTrustProxy(app)
   app.use(json({ limit: JSON_BODY_LIMIT }))
   app.use(urlencoded({ extended: false, limit: JSON_BODY_LIMIT }))
   app.use(securityHeadersMiddleware)
