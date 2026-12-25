@@ -1,17 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { AboutDialog } from '@/components/AboutDialog'
 import { ActorDialog } from '@/components/ActorDialog'
 import { BrandTitle } from '@/components/BrandTitle'
 import { AppIcon } from '@/components/icons/app-icon'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { Button } from '@/components/ui/button'
+import { useSession } from '@/components/SessionProvider'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { t } from '@/lib/i18n'
 import { readActor } from '@/lib/storage'
+import { cn } from '@/lib/utils'
 
 export function HomePanel() {
   const c = t()
+  const { loading, account } = useSession()
   const [aboutOpen, setAboutOpen] = useState(false)
   const [actorOpen, setActorOpen] = useState(false)
   const [profileActor, setProfileActor] = useState('')
@@ -48,19 +52,48 @@ export function HomePanel() {
           <span className="max-md:hidden">{c.aboutOpen}</span>
         </Button>
         <ThemeToggle />
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="min-w-0 shrink gap-1.5"
-          aria-label={c.actorDialogOpen}
-          onClick={() => setActorOpen(true)}
-        >
-          <AppIcon name="user" size={14} />
-          <span className="truncate max-md:hidden">
-            {profileActor.trim() || c.actorDialogOpen}
-          </span>
-        </Button>
+        {account ? (
+          <Link
+            href="/account"
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'xs' }),
+              'min-w-0 shrink gap-1.5'
+            )}
+            aria-label={c.accountOpen}
+          >
+            <AppIcon name="user" size={14} />
+            <span className="truncate max-md:hidden">
+              {account.fullName ?? c.accountOpen}
+            </span>
+          </Link>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="min-w-0 shrink gap-1.5"
+              aria-label={c.actorDialogOpen}
+              onClick={() => setActorOpen(true)}
+            >
+              <AppIcon name="user" size={14} />
+              <span className="truncate max-md:hidden">
+                {profileActor.trim() || c.actorDialogOpen}
+              </span>
+            </Button>
+            {loading ? null : (
+              <Link
+                href="/login?next=/"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'xs' }),
+                  'max-md:hidden'
+                )}
+              >
+                {c.signIn}
+              </Link>
+            )}
+          </>
+        )}
       </div>
 
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />

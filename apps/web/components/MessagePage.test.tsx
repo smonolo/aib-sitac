@@ -4,6 +4,14 @@ import ErrorPage from '@/app/error'
 import NotFoundPage from '@/app/not-found'
 
 describe('message pages', () => {
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: false,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })
+  })
+
   test('404 explains and links home without a retry', () => {
     render(<NotFoundPage />)
     expect(

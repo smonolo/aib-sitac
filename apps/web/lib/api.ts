@@ -24,6 +24,10 @@ export function isNotFoundError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 404
 }
 
+export function isSignInError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 401
+}
+
 export function isTooManyRequestsError(err: unknown): boolean {
   return err instanceof ApiError && err.status === 429
 }
@@ -46,6 +50,7 @@ type CreateIncidentInput = {
   zoom?: number
   passphrase?: string | null
   createdBy?: string | null
+  withAccount?: boolean
 }
 
 function headers(passphrase?: string | null): HeadersInit {
@@ -57,6 +62,7 @@ function headers(passphrase?: string | null): HeadersInit {
 export const OFFLINE_STATUS = 0
 
 const fetchDefaults: RequestInit = { credentials: 'omit' }
+const withSession: RequestInit = { credentials: 'include', cache: 'no-store' }
 
 async function request(url: string, init: RequestInit): Promise<Response> {
   try {
@@ -81,32 +87,44 @@ async function parseJson<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export async function createIncident(
-  input: CreateIncidentInput
-): Promise<CreatedIncident> {
-  const res = await request(`${apiBase()}/api/incidents`, {
-    ...fetchDefaults,
-    method: 'POST',
-    headers: headers(),
-    body: JSON.stringify(input),
+export async function sessionRequest<T>(
+  path: string,
+  init: { method?: string; body?: unknown; headers?: HeadersInit } = {}
+): Promise<T> {
+  const res = await request(`${apiBase()}/api${path}`, {
+    ...withSession,
+    method: init.method ?? 'GET',
+    headers: { ...headers(), ...init.headers },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
   })
   return parseJson(res)
+}
+
+export function listQueryString(
+  query: Record<string, string | number | undefined>
+): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    const text = String(value ?? '').trim()
+    if (text) params.set(key, text)
+  }
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
+export function createIncident(
+  input: CreateIncidentInput
+): Promise<CreatedIncident> {
+  return sessionRequest('/incidents', { method: 'POST', body: input })
 }
 
 export async function listIncidents(
   query: ListIncidentsQuery = {}
 ): Promise<ListIncidentsResult> {
-  const params = new URLSearchParams()
-  if (query.q?.trim()) params.set('q', query.q.trim())
-  if (query.from) params.set('from', query.from)
-  if (query.to) params.set('to', query.to)
-  if (query.page) params.set('page', String(query.page))
-  if (query.pageSize) params.set('pageSize', String(query.pageSize))
-  const qs = params.toString()
-  const res = await request(`${apiBase()}/api/incidents${qs ? `?${qs}` : ''}`, {
-    ...fetchDefaults,
-    cache: 'no-store',
-  })
+  const res = await request(
+    `${apiBase()}/api/incidents${listQueryString(query)}`,
+    { ...fetchDefaults, cache: 'no-store' }
+  )
   return parseJson(res)
 }
 
@@ -120,16 +138,11 @@ export async function getIncidentGate(
   return parseJson(res)
 }
 
-export async function getIncident(
+export function getIncident(
   id: string,
   passphrase?: string | null
 ): Promise<SitacIncident> {
-  const res = await request(`${apiBase()}/api/incidents/${id}`, {
-    ...fetchDefaults,
-    headers: headers(passphrase),
-    cache: 'no-store',
-  })
-  return parseJson(res)
+  return sessionRequest(`/incidents/${id}`, { headers: headers(passphrase) })
 }
 
 type UpdateIncidentInput = {
@@ -137,21 +150,33 @@ type UpdateIncidentInput = {
   passphrase?: string | null
 }
 
-export async function updateIncident(
+export function updateIncident(
   id: string,
   input: UpdateIncidentInput,
   access: { passphrase: string | null; ownerKey: string | null }
 ): Promise<SitacIncident> {
-  const res = await request(`${apiBase()}/api/incidents/${id}`, {
-    ...fetchDefaults,
+  return sessionRequest(`/incidents/${id}`, {
     method: 'PATCH',
     headers: {
       ...headers(access.passphrase),
       ...(access.ownerKey ? { 'X-Owner-Key': access.ownerKey } : {}),
     },
-    body: JSON.stringify(input),
+    body: input,
   })
-  return parseJson(res)
+}
+
+export function claimIncident(
+  id: string,
+  ownerKey: string
+): Promise<SitacIncident> {
+  return sessionRequest(`/incidents/${id}/claim`, {
+    method: 'POST',
+    headers: { 'X-Owner-Key': ownerKey },
+  })
+}
+
+export async function deleteIncident(id: string): Promise<void> {
+  await sessionRequest(`/incidents/${id}`, { method: 'DELETE' })
 }
 
 export async function listEvents(

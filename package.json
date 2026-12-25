@@ -20,6 +20,7 @@
     "db:generate": "npm run drizzle:generate --workspace=@aib-sitac/api",
     "db:migrate": "npm run drizzle:migrate --workspace=@aib-sitac/api",
     "rooms": "npm run build --workspace=@aib-sitac/core && npm run rooms --workspace=@aib-sitac/api --",
+    "users": "npm run build --workspace=@aib-sitac/core && npm run users --workspace=@aib-sitac/api --",
     "check": "npm run format:check && npm run typecheck && npm test",
     "format": "prettier . --write",
     "format:check": "prettier . --check"

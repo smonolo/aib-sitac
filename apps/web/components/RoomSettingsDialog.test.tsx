@@ -1,14 +1,34 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SitacIncident } from '@aib-sitac/core'
-import { updateIncident } from '@/lib/api'
-import { writeOwnerKey } from '@/lib/storage'
+import { claimIncident, deleteIncident, updateIncident } from '@/lib/api'
+import { useSession } from './SessionProvider'
+import { readOwnerKey, writeOwnerKey } from '@/lib/storage'
 import { RoomSettingsDialog } from './RoomSettingsDialog'
 
 jest.mock('@/lib/api', () => ({
   ...jest.requireActual('@/lib/api'),
   updateIncident: jest.fn(),
+  claimIncident: jest.fn(),
+  deleteIncident: jest.fn(),
 }))
+
+jest.mock('./SessionProvider', () => ({ useSession: jest.fn() }))
+
+const account = {
+  id: 'u1',
+  email: 'sala@example.com',
+  fullName: null,
+  createdAt: '2026-10-01T10:00:00.000Z',
+}
+
+function signInAs(current: typeof account | null) {
+  jest.mocked(useSession).mockReturnValue({
+    loading: false,
+    account: current,
+    setAccount: () => {},
+  })
+}
 
 const incident: SitacIncident = {
   id: 'i1',
@@ -19,6 +39,9 @@ const incident: SitacIncident = {
   centerLat: 45,
   zoom: 12,
   hasPassphrase: false,
+  expiresAt: null,
+  hasOwner: false,
+  isOwner: false,
   schemaVersion: 1,
 }
 
@@ -26,6 +49,7 @@ describe('RoomSettingsDialog', () => {
   beforeEach(() => {
     window.localStorage.clear()
     writeOwnerKey(incident.id, 'chiave')
+    signInAs(null)
   })
 
   test('an open room can be changed only where it was created', () => {
@@ -96,5 +120,76 @@ describe('RoomSettingsDialog', () => {
       { passphrase: 'bosco' },
       { passphrase: null, ownerKey: 'chiave' }
     )
+  })
+
+  test('the password of an account room does not let others manage it', () => {
+    render(
+      <RoomSettingsDialog
+        open
+        incident={{ ...incident, hasPassphrase: true, hasOwner: true }}
+        passphrase="bosco"
+        onClose={() => {}}
+      />
+    )
+    expect(screen.getByText(/solo dall’account che lo ha creato/)).toBeVisible()
+    expect(screen.queryByLabelText('Titolo')).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Elimina intervento' })
+    ).toBeNull()
+  })
+
+  test('a temporary room can be kept only after signing in', async () => {
+    const temporary = { ...incident, expiresAt: '2026-10-08T10:00:00.000Z' }
+    const kept = { ...incident, hasOwner: true, isOwner: true }
+    jest.mocked(claimIncident).mockResolvedValue(kept)
+    const onIncidentChange = jest.fn()
+    const { rerender } = render(
+      <RoomSettingsDialog
+        open
+        incident={temporary}
+        passphrase={null}
+        onClose={() => {}}
+        onIncidentChange={onIncidentChange}
+      />
+    )
+    expect(
+      screen.getByRole('link', { name: 'Accedi per conservarlo' })
+    ).toHaveAttribute('href', '/login?next=%2Fi%2Fi1')
+    signInAs(account)
+    rerender(
+      <RoomSettingsDialog
+        open
+        incident={{ ...temporary }}
+        passphrase={null}
+        onClose={() => {}}
+        onIncidentChange={onIncidentChange}
+      />
+    )
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Salva nel mio account' }))
+    await waitFor(() => expect(onIncidentChange).toHaveBeenCalledWith(kept))
+    expect(claimIncident).toHaveBeenCalledWith('i1', 'chiave')
+    expect(readOwnerKey('i1')).toBeNull()
+  })
+
+  test('deleting asks for confirmation', async () => {
+    signInAs(account)
+    const user = userEvent.setup()
+    const onDeleted = jest.fn()
+    render(
+      <RoomSettingsDialog
+        open
+        incident={{ ...incident, hasOwner: true, isOwner: true }}
+        passphrase={null}
+        onClose={() => {}}
+        onDeleted={onDeleted}
+      />
+    )
+    await user.click(screen.getByRole('button', { name: 'Elimina intervento' }))
+    expect(deleteIncident).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Elimina' }))
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled())
+    expect(deleteIncident).toHaveBeenCalledWith('i1')
   })
 })

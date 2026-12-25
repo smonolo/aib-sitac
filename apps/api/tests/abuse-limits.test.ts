@@ -1,5 +1,5 @@
 import { StorageGuard } from '../src/common/capacity'
-import { createOwnerKey, matchesOwnerKey } from '../src/common/owner-key'
+import { createSecret, matchesSecret } from '../src/common/secrets'
 
 describe('StorageGuard', () => {
   test('measures once and counts what is written afterwards', async () => {
@@ -16,11 +16,11 @@ describe('StorageGuard', () => {
 
 describe('owner key', () => {
   test('matches only the key given to the creator', () => {
-    const { ownerKey, ownerKeyHash } = createOwnerKey()
-    expect(ownerKeyHash).not.toContain(ownerKey)
-    expect(matchesOwnerKey(ownerKey, ownerKeyHash)).toBe(true)
-    expect(matchesOwnerKey(createOwnerKey().ownerKey, ownerKeyHash)).toBe(false)
-    expect(matchesOwnerKey(undefined, ownerKeyHash)).toBe(false)
-    expect(matchesOwnerKey(ownerKey, null)).toBe(false)
+    const { secret, hash } = createSecret()
+    expect(hash).not.toContain(secret)
+    expect(matchesSecret(secret, hash)).toBe(true)
+    expect(matchesSecret(createSecret().secret, hash)).toBe(false)
+    expect(matchesSecret(undefined, hash)).toBe(false)
+    expect(matchesSecret(secret, null)).toBe(false)
   })
 })

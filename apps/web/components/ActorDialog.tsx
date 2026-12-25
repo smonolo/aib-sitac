@@ -1,11 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { t } from '@/lib/i18n'
+import { withNextPath } from '@/lib/next-path'
 import { clearActor, readActor, writeActor } from '@/lib/storage'
 
 type Props = {
@@ -16,6 +20,8 @@ type Props = {
 
 export function ActorDialog({ open, onClose, onChange }: Props) {
   const c = t()
+  const pathname = usePathname()
+  const { account } = useSession()
   const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState('')
   const [hasSaved, setHasSaved] = useState(false)
@@ -36,7 +42,7 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
     if (next) onClose()
   }
 
-  const logout = () => {
+  const clearName = () => {
     clearActor()
     setDraft('')
     setHasSaved(false)
@@ -77,12 +83,32 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
             type="button"
             variant="secondary"
             className="w-full"
-            onClick={logout}
+            onClick={clearName}
           >
-            {c.actorDialogLogout}
+            {c.actorDialogClear}
           </Button>
         ) : null}
       </div>
+      <p className="border-t border-aib-border pt-4 text-[13px] leading-snug dark:border-aib-border-dark">
+        {account ? (
+          <Link href="/account" className="aib-link">
+            {c.accountOpen}
+          </Link>
+        ) : (
+          <>
+            <Link href={withNextPath('/login', pathname)} className="aib-link">
+              {c.signIn}
+            </Link>
+            {' · '}
+            <Link
+              href={withNextPath('/register', pathname)}
+              className="aib-link"
+            >
+              {c.signUp}
+            </Link>
+          </>
+        )}
+      </p>
     </AppDialog>
   )
 }

@@ -7,6 +7,7 @@
     "dev": "tsc -p tsconfig.json && node --watch dist/main.js",
     "start": "node dist/main.js",
     "rooms": "tsc -p tsconfig.json && node dist/rooms.js",
+    "users": "tsc -p tsconfig.json && node dist/users.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest",
     "drizzle:generate": "drizzle-kit generate",

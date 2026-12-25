@@ -6,10 +6,17 @@ import {
   HttpStatus,
 } from '@nestjs/common'
 import type { NextFunction, Request, Response } from 'express'
-import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
+import {
+  randomBytes,
+  scrypt as scryptCb,
+  timingSafeEqual,
+  type ScryptOptions,
+} from 'node:crypto'
 import { promisify } from 'node:util'
 
-const scrypt = promisify(scryptCb)
+const scrypt = promisify<string, string, number, ScryptOptions, Buffer>(
+  scryptCb
+)
 
 export function securityHeadersMiddleware(
   _req: Request,
@@ -20,6 +27,7 @@ export function securityHeadersMiddleware(
   res.setHeader('X-Frame-Options', 'SAMEORIGIN')
   res.setHeader('Referrer-Policy', 'no-referrer')
   res.setHeader('X-XSS-Protection', '0')
+  res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site')
   res.setHeader(
     'Permissions-Policy',
@@ -60,6 +68,8 @@ export function tooManyRequests(): HttpException {
 }
 
 const SCRYPT_KEYLEN = 64
+const SCRYPT_PARALLELIZATION = { scrypt: 1, 'scrypt-p5': 5 } as const
+type ScryptScheme = keyof typeof SCRYPT_PARALLELIZATION
 const SCRYPT_MAX_INFLIGHT = 8
 let scryptInflight = 0
 
@@ -90,12 +100,29 @@ export function normalizePassphraseHeader(
   return raw
 }
 
-export async function hashPassphrase(passphrase: string): Promise<string> {
+async function hashSecret(
+  secret: string,
+  scheme: ScryptScheme
+): Promise<string> {
   return withScryptSlot(async () => {
     const salt = randomBytes(16).toString('hex')
-    const hash = (await scrypt(passphrase, salt, SCRYPT_KEYLEN)) as Buffer
-    return `scrypt$${salt}$${hash.toString('hex')}`
+    const hash = await scrypt(secret, salt, SCRYPT_KEYLEN, {
+      p: SCRYPT_PARALLELIZATION[scheme],
+    })
+    return `${scheme}$${salt}$${hash.toString('hex')}`
   })
+}
+
+export function hashPassphrase(passphrase: string): Promise<string> {
+  return hashSecret(passphrase, 'scrypt')
+}
+
+export function hashAccountPassword(password: string): Promise<string> {
+  return hashSecret(password, 'scrypt-p5')
+}
+
+function isScryptScheme(value: string | undefined): value is ScryptScheme {
+  return value !== undefined && Object.hasOwn(SCRYPT_PARALLELIZATION, value)
 }
 
 export async function verifyPassphrase(
@@ -105,12 +132,14 @@ export async function verifyPassphrase(
   if (passphrase.length === 0 || passphrase.length > PASSPHRASE_MAX_LENGTH) {
     return false
   }
-  const parts = stored.split('$')
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false
-  const [, salt, expected] = parts
-  if (!salt || !expected) return false
+  const [scheme, salt, expected, ...extra] = stored.split('$')
+  if (!isScryptScheme(scheme) || !salt || !expected || extra.length > 0) {
+    return false
+  }
   return withScryptSlot(async () => {
-    const actual = (await scrypt(passphrase, salt, SCRYPT_KEYLEN)) as Buffer
+    const actual = await scrypt(passphrase, salt, SCRYPT_KEYLEN, {
+      p: SCRYPT_PARALLELIZATION[scheme],
+    })
     const expectedBuf = Buffer.from(expected, 'hex')
     if (expectedBuf.length !== actual.length) return false
     return timingSafeEqual(actual, expectedBuf)

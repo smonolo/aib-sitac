@@ -17,6 +17,9 @@ const openIncident = {
   centerLat: 45.5,
   zoom: 12,
   hasPassphrase: false,
+  expiresAt: null,
+  hasOwner: false,
+  isOwner: false,
   schemaVersion: 1,
 }
 

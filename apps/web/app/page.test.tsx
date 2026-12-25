@@ -8,6 +8,7 @@ const mockRouter = { push: jest.fn() }
 
 jest.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
+  usePathname: () => '/',
 }))
 
 jest.mock('@/lib/api', () => ({
@@ -46,6 +47,9 @@ describe('HomePage', () => {
       centerLat: 45,
       zoom: 12,
       hasPassphrase: false,
+      expiresAt: null,
+      hasOwner: false,
+      isOwner: false,
       schemaVersion: 1,
       ownerKey: 'chiave',
     })

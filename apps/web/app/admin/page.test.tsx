@@ -1,0 +1,77 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  deleteAdminIncidents,
+  getAdminOverview,
+  listAdminIncidents,
+} from '@/lib/admin-api'
+import { ApiError } from '@/lib/api'
+import AdminPage from './page'
+
+jest.mock('@/lib/admin-api')
+
+const incident = {
+  id: 'i1',
+  title: 'Bosco',
+  createdAt: '2026-10-01T10:00:00.000Z',
+  createdBy: null,
+  ownerEmail: 'sala@example.com',
+  hasPassphrase: false,
+  expiresAt: null,
+  changes: 3,
+  bytes: 900,
+  lastActivityAt: '2026-10-02T10:00:00.000Z',
+}
+
+describe('AdminPage', () => {
+  beforeEach(() => {
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: false,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })
+  })
+
+  test('looks like a missing page to everyone else', async () => {
+    jest
+      .mocked(getAdminOverview)
+      .mockRejectedValue(new ApiError('Not found', 404))
+    render(<AdminPage />)
+    expect(
+      await screen.findByRole('heading', { name: 'Pagina non trovata' })
+    ).toBeVisible()
+    expect(listAdminIncidents).not.toHaveBeenCalled()
+  })
+
+  test('deletes only the selected rooms, after confirmation', async () => {
+    jest.mocked(getAdminOverview).mockResolvedValue({
+      users: 1,
+      incidents: 2,
+      temporaryIncidents: 0,
+      legacyIncidents: 0,
+      storageBytes: 1,
+      storageLimitBytes: 2,
+    })
+    jest.mocked(listAdminIncidents).mockResolvedValue({
+      items: [incident, { ...incident, id: 'i2', title: 'Valle' }],
+      page: 1,
+      pageSize: 50,
+      total: 2,
+      totalPages: 1,
+    })
+    jest.mocked(deleteAdminIncidents).mockResolvedValue({ count: 1 })
+    render(<AdminPage />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByLabelText('Seleziona Valle'))
+    await user.click(screen.getByRole('button', { name: 'Elimina' }))
+    expect(deleteAdminIncidents).not.toHaveBeenCalled()
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Elimina',
+      })
+    )
+    await waitFor(() =>
+      expect(deleteAdminIncidents).toHaveBeenCalledWith(['i2'])
+    )
+  })
+})

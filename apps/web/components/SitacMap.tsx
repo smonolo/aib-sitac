@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import type {
   GeoJSONSource,
   Map as MapLibreMap,
@@ -45,11 +46,13 @@ import { mapImageWithStrip } from '@/lib/export-image'
 import {
   appendEvent,
   eventsStreamUrl,
+  isNotFoundError,
   isPassphraseError,
   listEvents,
 } from '@/lib/api'
 import {
   drawHintForGeometry,
+  formatTemplate,
   formatStepOf,
   geometryKindLabel,
   t,
@@ -126,6 +129,7 @@ type Props = {
   onIncidentChange?: (incident: SitacIncident) => void
   onPassphraseChange?: (passphrase: string | null) => void
   onAccessDenied?: () => void
+  onRoomGone?: () => void
 }
 
 export function SitacMap({
@@ -138,8 +142,12 @@ export function SitacMap({
   onIncidentChange,
   onPassphraseChange,
   onAccessDenied,
+  onRoomGone,
 }: Props) {
   const c = t()
+  const router = useRouter()
+  const onRoomGoneRef = useRef(onRoomGone)
+  onRoomGoneRef.current = onRoomGone
   const onAccessDeniedRef = useRef(onAccessDenied)
   onAccessDeniedRef.current = onAccessDenied
   const latestPassphraseRef = useRef(passphrase)
@@ -343,6 +351,7 @@ export function SitacMap({
         if (lockedRef.current) return
         refresh().catch(err => {
           if (isAccessLost(err)) onAccessDeniedRef.current?.()
+          else if (isNotFoundError(err)) onRoomGoneRef.current?.()
         })
       }, 4000)
       return () => window.clearInterval(id)
@@ -361,10 +370,13 @@ export function SitacMap({
     es.onerror = () => {
       if (stopped || lockedRef.current) return
       void refresh().catch(err => {
-        if (stopped || !isAccessLost(err)) return
+        if (stopped) return
+        const gone = isNotFoundError(err)
+        if (!gone && !isAccessLost(err)) return
         stopped = true
         es.close()
-        onAccessDeniedRef.current?.()
+        if (gone) onRoomGoneRef.current?.()
+        else onAccessDeniedRef.current?.()
       })
     }
     return () => {
@@ -1161,6 +1173,13 @@ export function SitacMap({
               </span>
             ) : null}
           </div>
+          {incident.expiresAt ? (
+            <p className="text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+              {formatTemplate(c.roomExpires, {
+                date: formatTs(incident.expiresAt),
+              })}
+            </p>
+          ) : null}
         </section>
 
         <div className="min-h-0 flex-1 overflow-hidden p-3">
@@ -1633,6 +1652,7 @@ export function SitacMap({
             latestPassphraseRef.current = next
             onPassphraseChange?.(next)
           }}
+          onDeleted={() => router.replace('/account')}
         />
         <ActorDialog
           open={actorOpen}

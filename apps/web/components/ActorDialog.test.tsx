@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { ActorDialog } from './ActorDialog'
 import { clearActor, readActor, writeActor } from '@/lib/storage'
 
+jest.mock('next/navigation', () => ({ usePathname: () => '/i/i1' }))
+
 describe('ActorDialog', () => {
   beforeEach(() => {
     window.localStorage.clear()
@@ -32,12 +34,12 @@ describe('ActorDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  test('Esci clears actor profile', async () => {
+  test('the name can be removed', async () => {
     const user = userEvent.setup()
     writeActor('Sala')
     const onChange = jest.fn()
     render(<ActorDialog open onClose={() => {}} onChange={onChange} />)
-    await user.click(screen.getByRole('button', { name: 'Esci' }))
+    await user.click(screen.getByRole('button', { name: 'Rimuovi nome' }))
     expect(readActor()).toBe('')
     expect(onChange).toHaveBeenCalledWith('')
   })

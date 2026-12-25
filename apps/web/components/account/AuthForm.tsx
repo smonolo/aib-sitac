@@ -1,0 +1,117 @@
+'use client'
+
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  ACCOUNT_PASSWORD_MAX_LENGTH,
+  ACCOUNT_PASSWORD_MIN_LENGTH,
+  type Account,
+} from '@aib-sitac/core'
+import { PageHeading, PageShell } from '@/components/layout/PageShell'
+import { useSession } from '@/components/SessionProvider'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { signInErrorMessage } from '@/lib/account-error'
+import { t } from '@/lib/i18n'
+
+type Props = {
+  title: string
+  lead: string
+  submitLabel: string
+  nextPath: string
+  withEmail?: boolean
+  choosesPassword?: boolean
+  replacesSession?: boolean
+  submit: (credentials: { email: string; password: string }) => Promise<Account>
+  children?: ReactNode
+}
+
+export function AuthForm({
+  title,
+  lead,
+  submitLabel,
+  nextPath,
+  withEmail = false,
+  choosesPassword = false,
+  replacesSession = false,
+  submit,
+  children,
+}: Props) {
+  const c = t()
+  const router = useRouter()
+  const { account, setAccount } = useSession()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const alreadySignedIn = account !== null && !replacesSession
+
+  useEffect(() => {
+    if (alreadySignedIn) router.replace(nextPath)
+  }, [alreadySignedIn, nextPath, router])
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      setAccount(await submit({ email: email.trim(), password }))
+      router.replace(nextPath)
+    } catch (err) {
+      setError(signInErrorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <PageShell>
+      <PageHeading title={title} lead={lead} />
+      <form
+        onSubmit={e => void onSubmit(e)}
+        className="mt-8 flex max-w-md flex-col gap-4"
+      >
+        {withEmail ? (
+          <Field
+            id="email"
+            type="email"
+            label={c.emailLabel}
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            autoComplete="username"
+            maxLength={254}
+            required
+          />
+        ) : null}
+        <Field
+          id="password"
+          type="password"
+          label={
+            choosesPassword && !withEmail
+              ? c.newPasswordLabel
+              : c.accountPasswordLabel
+          }
+          hint={choosesPassword ? c.accountPasswordHint : undefined}
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          autoComplete={choosesPassword ? 'new-password' : 'current-password'}
+          minLength={choosesPassword ? ACCOUNT_PASSWORD_MIN_LENGTH : undefined}
+          maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
+          required
+        />
+        {error ? (
+          <p className="aib-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={busy || alreadySignedIn}>
+          {busy ? c.loading : submitLabel}
+        </Button>
+        {children ? (
+          <div className="flex flex-col gap-2 text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+            {children}
+          </div>
+        ) : null}
+      </form>
+    </PageShell>
+  )
+}

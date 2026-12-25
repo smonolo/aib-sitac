@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
+  HttpCode,
   HttpException,
   HttpStatus,
   Inject,
@@ -22,7 +24,8 @@ import {
   tooManyRequests,
 } from '../common/security'
 import { clientIp } from '../common/client-ip'
-import { parseUuidParam } from '../common/validation'
+import { listQuerySchema, parseUuidParam } from '../common/validation'
+import { AccountsService } from '../accounts/accounts.service'
 import { IncidentsService } from './incidents.service'
 
 const passphraseField = z
@@ -40,6 +43,7 @@ const createSchema = z
     zoom: z.number().finite().min(1).max(19).optional(),
     passphrase: passphraseField,
     createdBy: z.string().min(1).max(80).optional().nullable(),
+    withAccount: z.boolean().optional(),
   })
   .strict()
 
@@ -53,21 +57,15 @@ const updateSchema = z
     message: 'Empty update',
   })
 
-const listSchema = z
-  .object({
-    q: z.string().max(200).optional(),
-    from: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    to: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    pageSize: z.coerce.number().int().min(1).max(50).optional(),
-  })
-  .strict()
+const calendarDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+
+const listSchema = listQuerySchema.extend({
+  from: calendarDay,
+  to: calendarDay,
+})
 
 const HOUR_MS = 60 * 60_000
 
@@ -81,7 +79,8 @@ const mutateLimiter = new RateLimiter(30, 60_000)
 @Controller('incidents')
 export class IncidentsController {
   constructor(
-    @Inject(IncidentsService) private readonly incidents: IncidentsService
+    @Inject(IncidentsService) private readonly incidents: IncidentsService,
+    @Inject(AccountsService) private readonly accounts: AccountsService
   ) {}
 
   @Post()
@@ -92,11 +91,15 @@ export class IncidentsController {
     if (!parsed.success) {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
     }
+    const { withAccount, ...input } = parsed.data
+    const owner = withAccount
+      ? await this.accounts.requireUser(req)
+      : await this.accounts.currentUser(req)
     await this.incidents.assertCanCreate()
     if (!createHourlyLimiter.check(ip) || !createDailyLimiter.check(ip)) {
       throw tooManyRequests()
     }
-    return this.incidents.create(parsed.data)
+    return this.incidents.create(input, owner?.id)
   }
 
   @Get()
@@ -123,9 +126,11 @@ export class IncidentsController {
   ) {
     const ip = clientIp(req)
     if (!getLimiter.check(ip)) throw tooManyRequests()
+    const viewer = await this.accounts.currentUser(req)
     return this.incidents.getAuthorized(
       parseUuidParam(id),
       normalizePassphraseHeader(passphraseHeader),
+      viewer?.id,
       ip
     )
   }
@@ -144,12 +149,36 @@ export class IncidentsController {
     if (!parsed.success) {
       throw new HttpException('Invalid body', HttpStatus.BAD_REQUEST)
     }
+    const viewer = await this.accounts.currentUser(req)
     return this.incidents.update(
       parseUuidParam(id),
-      normalizePassphraseHeader(passphraseHeader),
-      ownerKey,
+      {
+        passphrase: normalizePassphraseHeader(passphraseHeader),
+        ownerKey,
+        viewerId: viewer?.id,
+      },
       parsed.data,
       ip
     )
+  }
+
+  @Post(':id/claim')
+  @HttpCode(200)
+  async claim(
+    @Param('id') id: string,
+    @Headers('x-owner-key') ownerKey: string | string[] | undefined,
+    @Req() req: Request
+  ) {
+    if (!mutateLimiter.check(clientIp(req))) throw tooManyRequests()
+    const user = await this.accounts.requireUser(req)
+    return this.incidents.claim(parseUuidParam(id), ownerKey, user.id)
+  }
+
+  @Delete(':id')
+  async delete(@Param('id') id: string, @Req() req: Request) {
+    if (!mutateLimiter.check(clientIp(req))) throw tooManyRequests()
+    const user = await this.accounts.requireUser(req)
+    await this.incidents.deleteOwned(parseUuidParam(id), user.id)
+    return { ok: true }
   }
 }

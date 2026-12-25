@@ -12,6 +12,22 @@ export function parseUuidParam(id: string): string {
   return parsed.data
 }
 
+export function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
+  const parsed = schema.safeParse(input ?? {})
+  if (!parsed.success) {
+    throw new HttpException('Invalid input', HttpStatus.BAD_REQUEST)
+  }
+  return parsed.data
+}
+
+export const listQuerySchema = z
+  .object({
+    q: z.string().trim().max(200).optional(),
+    page: z.coerce.number().int().min(1).optional(),
+    pageSize: z.coerce.number().int().min(1).max(50).optional(),
+  })
+  .strict()
+
 const lonLatSchema = z.tuple([
   z.number().finite().min(-180).max(180),
   z.number().finite().min(-90).max(90),

@@ -1,12 +1,18 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DEFAULT_CENTER } from '@aib-sitac/core'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { createIncident, isTooManyRequestsError } from '@/lib/api'
+import { useSession } from '@/components/SessionProvider'
+import {
+  createIncident,
+  isSignInError,
+  isTooManyRequestsError,
+} from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
 import { t } from '@/lib/i18n'
 import { readActor, writeOwnerKey, writePassphrase } from '@/lib/storage'
@@ -14,6 +20,7 @@ import { readActor, writeOwnerKey, writePassphrase } from '@/lib/storage'
 export function CreateIncidentForm() {
   const c = t()
   const router = useRouter()
+  const { loading, account, setAccount } = useSession()
   const [title, setTitle] = useState('')
   const [passphrase, setPassphrase] = useState('')
   const [busy, setBusy] = useState(false)
@@ -50,15 +57,21 @@ export function CreateIncidentForm() {
         centerLng,
         centerLat,
         passphrase: nextPassphrase || null,
-        createdBy: readActor().trim() || null,
+        createdBy: readActor().trim() || account?.fullName || null,
+        withAccount: account !== null,
       })
-      writeOwnerKey(incident.id, incident.ownerKey)
+      if (incident.ownerKey) writeOwnerKey(incident.id, incident.ownerKey)
       if (nextPassphrase) writePassphrase(incident.id, nextPassphrase)
       router.push(`/i/${incident.id}`)
     } catch (err) {
-      setError(
-        isTooManyRequestsError(err) ? c.createTooMany : errorMessage(err)
-      )
+      if (isSignInError(err)) {
+        setAccount(null)
+        setError(c.errorSession)
+      } else {
+        setError(
+          isTooManyRequestsError(err) ? c.createTooMany : errorMessage(err)
+        )
+      }
       setBusy(false)
     }
   }
@@ -92,12 +105,20 @@ export function CreateIncidentForm() {
             />
           </div>
         </div>
-        <p
-          id="create-hint"
-          className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark"
-        >
-          {c.createHint}
-        </p>
+        <div className="flex flex-col gap-1.5 text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          <p id="create-hint">{c.createHint}</p>
+          {loading ? null : account ? (
+            <p>{c.createPermanent}</p>
+          ) : (
+            <p>
+              {c.createTemporary}{' '}
+              <Link href="/login?next=/" className="aib-link">
+                {c.createTemporarySignIn}
+              </Link>
+              .
+            </p>
+          )}
+        </div>
         {error ? (
           <p className="aib-error" role="alert">
             {error}

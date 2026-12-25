@@ -22,6 +22,13 @@
       "when": 1798161573697,
       "tag": "0002_owner_key",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798239722063,
+      "tag": "0003_accounts",
+      "breakpoints": true
     }
   ]
 }

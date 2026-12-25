@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { NestFactory } from '@nestjs/core'
 import { json, urlencoded } from 'express'
+import { CORS_ORIGINS } from './common/origins'
 import { AppModule } from './module'
 import {
   GlobalExceptionFilter,
@@ -11,13 +12,6 @@ import {
 
 loadEnv({ path: resolve(__dirname, '../../../.env') })
 
-const CORS_ORIGINS = [
-  'https://aib-sitac.smnl.dev',
-  'https://sitac.aib.smnl.dev',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-] as const
-
 const JSON_BODY_LIMIT = '32kb'
 
 async function bootstrap() {
@@ -25,8 +19,8 @@ async function bootstrap() {
     bodyParser: false,
     cors: {
       origin: [...CORS_ORIGINS],
-      credentials: false,
-      methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'X-Passphrase', 'X-Owner-Key'],
       maxAge: 86400,
     },

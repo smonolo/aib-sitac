@@ -88,10 +88,26 @@ export type SitacIncident = {
   centerLat: number
   zoom: number
   hasPassphrase: boolean
+  expiresAt: string | null
+  hasOwner: boolean
+  isOwner: boolean
   schemaVersion: number
 }
 
-export type CreatedIncident = SitacIncident & { ownerKey: string }
+export type CreatedIncident = SitacIncident & { ownerKey: string | null }
+
+export const TEMPORARY_ROOM_DAYS = 7
+
+export const ACCOUNT_PASSWORD_MIN_LENGTH = 10
+export const ACCOUNT_PASSWORD_MAX_LENGTH = 200
+export const FULL_NAME_MAX_LENGTH = 80
+
+export type Account = {
+  id: string
+  email: string
+  fullName: string | null
+  createdAt: string
+}
 
 export type NamedMoment = {
   eventId: string
@@ -115,10 +131,59 @@ export type ListIncidentsQuery = {
   pageSize?: number
 }
 
-export type ListIncidentsResult = {
-  items: SitacIncident[]
+export type Page<T> = {
+  items: T[]
   page: number
   pageSize: number
   total: number
   totalPages: number
 }
+
+export type ListIncidentsResult = Page<SitacIncident>
+
+export const ADMIN_INCIDENT_FILTERS = [
+  'all',
+  'account',
+  'temporary',
+  'legacy',
+  'empty',
+  'inactive',
+] as const
+
+export type AdminIncidentFilter = (typeof ADMIN_INCIDENT_FILTERS)[number]
+
+export const ADMIN_BATCH_LIMIT = 100
+
+export type AdminOverview = {
+  users: number
+  incidents: number
+  temporaryIncidents: number
+  legacyIncidents: number
+  storageBytes: number
+  storageLimitBytes: number
+}
+
+export type AdminIncident = {
+  id: string
+  title: string
+  createdAt: string
+  createdBy: string | null
+  ownerEmail: string | null
+  hasPassphrase: boolean
+  expiresAt: string | null
+  changes: number
+  bytes: number
+  lastActivityAt: string
+}
+
+export type AdminUser = {
+  id: string
+  email: string
+  fullName: string | null
+  createdAt: string
+  lastLoginAt: string | null
+  incidents: number
+  isAdmin: boolean
+}
+
+export type PasswordLink = { token: string; expiresAt: string }

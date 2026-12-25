@@ -20,6 +20,8 @@ function sampleRow(overrides: Partial<IncidentRow> = {}): IncidentRow {
     zoom: 14,
     passphraseHash: null,
     ownerKeyHash: null,
+    ownerId: null,
+    expiresAt: null,
     schemaVersion: 1,
     ...overrides,
   }

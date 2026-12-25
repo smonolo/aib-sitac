@@ -149,6 +149,7 @@ export default function IncidentPage() {
       onIncidentChange={setIncident}
       onPassphraseChange={setPassphrase}
       onAccessDenied={enterLocked}
+      onRoomGone={() => setMissing(true)}
     />
   )
 }

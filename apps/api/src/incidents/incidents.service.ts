@@ -12,16 +12,22 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   ilike,
+  inArray,
+  isNull,
   lt,
+  lte,
   notExists,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm'
 import {
   DEFAULT_CENTER,
   ROME_TZ,
+  TEMPORARY_ROOM_DAYS,
   type CreatedIncident,
   type ListIncidentsQuery,
   type ListIncidentsResult,
@@ -33,7 +39,8 @@ import {
   ROOM_CREATION_LIMIT_BYTES,
   storageGuard,
 } from '../common/capacity'
-import { createOwnerKey, matchesOwnerKey } from '../common/owner-key'
+import { likePattern, pageWindow } from '../common/pagination'
+import { createSecret, matchesSecret } from '../common/secrets'
 import {
   hashPassphrase,
   passphraseFailLimiter,
@@ -50,6 +57,19 @@ function isLikelyDbInputError(err: unknown): boolean {
   return code === '22P02' || code === '22P05'
 }
 
+const isNotExpired = or(
+  isNull(incidents.expiresAt),
+  gt(incidents.expiresAt, sql`now()`)
+)
+
+const temporaryRoomExpiry = sql`now() + make_interval(days => ${TEMPORARY_ROOM_DAYS})`
+
+export type RoomCredentials = {
+  passphrase?: string
+  ownerKey?: string | string[]
+  viewerId?: string
+}
+
 @Injectable()
 export class IncidentsService {
   async assertCanCreate(): Promise<void> {
@@ -63,20 +83,23 @@ export class IncidentsService {
     }
   }
 
-  async create(input: {
-    title: string
-    centerLng?: number
-    centerLat?: number
-    zoom?: number
-    passphrase?: string | null
-    createdBy?: string | null
-  }): Promise<CreatedIncident> {
+  async create(
+    input: {
+      title: string
+      centerLng?: number
+      centerLat?: number
+      zoom?: number
+      passphrase?: string | null
+      createdBy?: string | null
+    },
+    ownerId?: string
+  ): Promise<CreatedIncident> {
     const hash =
       input.passphrase && input.passphrase.length > 0
         ? await hashPassphrase(input.passphrase)
         : null
     const createdBy = input.createdBy?.trim() || null
-    const { ownerKey, ownerKeyHash } = createOwnerKey()
+    const ownerKey = ownerId ? null : createSecret()
 
     const [row] = await getDb()
       .insert(incidents)
@@ -87,23 +110,23 @@ export class IncidentsService {
         centerLat: input.centerLat ?? DEFAULT_CENTER.lat,
         zoom: input.zoom ?? DEFAULT_CENTER.zoom,
         passphraseHash: hash,
-        ownerKeyHash,
+        ownerKeyHash: ownerKey?.hash,
+        ownerId,
+        expiresAt: ownerId ? null : temporaryRoomExpiry,
       })
       .returning()
 
     if (!row) throw new Error('Failed to create incident')
-    return { ...incidentFromRow(row), ownerKey }
+    return {
+      ...incidentFromRow(row, { viewerId: ownerId }),
+      ownerKey: ownerKey?.secret ?? null,
+    }
   }
 
   async list(query: ListIncidentsQuery = {}): Promise<ListIncidentsResult> {
-    const page = Math.max(1, Math.floor(query.page ?? 1))
-    const pageSize = Math.min(Math.max(Math.floor(query.pageSize ?? 10), 1), 50)
-    const filters: SQL[] = []
+    const filters = [isNotExpired]
 
-    const q = query.q?.trim()
-    if (q) {
-      filters.push(ilike(incidents.title, `%${q.replace(/[%_]/g, '')}%`))
-    }
+    if (query.q) filters.push(ilike(incidents.title, likePattern(query.q)))
 
     if (query.from) {
       filters.push(
@@ -117,31 +140,41 @@ export class IncidentsService {
       )
     }
 
-    const where = filters.length > 0 ? and(...filters) : undefined
-    const db = getDb()
+    return this.listWhere(and(...filters), query, { redactMapView: true })
+  }
 
+  async listOwned(
+    ownerId: string,
+    query: ListIncidentsQuery
+  ): Promise<ListIncidentsResult> {
+    const where = and(
+      eq(incidents.ownerId, ownerId),
+      query.q ? ilike(incidents.title, likePattern(query.q)) : undefined
+    )
+    return this.listWhere(where, query, { viewerId: ownerId })
+  }
+
+  private async listWhere(
+    where: SQL | undefined,
+    query: ListIncidentsQuery,
+    dtoOptions: Parameters<typeof incidentFromRow>[1]
+  ): Promise<ListIncidentsResult> {
+    const db = getDb()
     const [totalRow] = await db
       .select({ value: count() })
       .from(incidents)
       .where(where)
-    const total = Number(totalRow?.value ?? 0)
-    const totalPages = Math.max(1, Math.ceil(total / pageSize))
-    const safePage = Math.min(page, totalPages)
-
+    const { offset, ...window } = pageWindow(totalRow?.value ?? 0, query)
     const rows = await db
       .select()
       .from(incidents)
       .where(where)
       .orderBy(desc(incidents.createdAt))
-      .limit(pageSize)
-      .offset((safePage - 1) * pageSize)
-
+      .limit(window.pageSize)
+      .offset(offset)
     return {
-      items: rows.map(row => incidentFromRow(row, { redactMapView: true })),
-      page: safePage,
-      pageSize,
-      total,
-      totalPages,
+      ...window,
+      items: rows.map(row => incidentFromRow(row, dtoOptions)),
     }
   }
 
@@ -150,7 +183,7 @@ export class IncidentsService {
       const [row] = await getDb()
         .select()
         .from(incidents)
-        .where(eq(incidents.id, id))
+        .where(and(eq(incidents.id, id), isNotExpired))
         .limit(1)
       if (!row) throw new NotFoundException('Incident not found')
       return row
@@ -171,9 +204,12 @@ export class IncidentsService {
   async getAuthorized(
     id: string,
     passphrase: string | undefined,
+    viewerId: string | undefined,
     ip?: string
   ): Promise<SitacIncident> {
-    return incidentFromRow(await this.assertAccess(id, passphrase, ip))
+    return incidentFromRow(await this.assertAccess(id, passphrase, ip), {
+      viewerId,
+    })
   }
 
   async assertAccess(
@@ -208,23 +244,32 @@ export class IncidentsService {
     return row
   }
 
+  private async assertCanManage(
+    id: string,
+    { passphrase, ownerKey, viewerId }: RoomCredentials,
+    ip?: string
+  ): Promise<IncidentRow> {
+    const row = await this.getRaw(id)
+    if (row.ownerId) {
+      if (row.ownerId === viewerId) return row
+      throw new ForbiddenException('Only the owner can change this room')
+    }
+    if (row.passphraseHash) return this.assertAccess(id, passphrase, ip)
+    if (matchesSecret(ownerKey, row.ownerKeyHash)) return row
+    throw new ForbiddenException('Only the creator can change an open room')
+  }
+
   async update(
     id: string,
-    passphrase: string | undefined,
-    ownerKey: string | string[] | undefined,
+    credentials: RoomCredentials,
     input: {
       title?: string
       passphrase?: string | null
     },
     ip?: string
   ): Promise<SitacIncident> {
-    const current = await this.assertAccess(id, passphrase, ip)
-    if (
-      !current.passphraseHash &&
-      !matchesOwnerKey(ownerKey, current.ownerKeyHash)
-    ) {
-      throw new ForbiddenException('Only the creator can change an open room')
-    }
+    const current = await this.assertCanManage(id, credentials, ip)
+    const { viewerId } = credentials
 
     const patch: Partial<Pick<IncidentRow, 'title' | 'passphraseHash'>> = {}
 
@@ -245,7 +290,7 @@ export class IncidentsService {
     }
 
     if (Object.keys(patch).length === 0) {
-      return incidentFromRow(current)
+      return incidentFromRow(current, { viewerId })
     }
 
     const [row] = await getDb()
@@ -260,23 +305,59 @@ export class IncidentsService {
       incidentAccessChangedBus.next({ incidentId: id })
     }
 
-    return incidentFromRow(row)
+    return incidentFromRow(row, { viewerId })
   }
 
-  async deleteEmptyRooms(): Promise<number> {
+  async claim(
+    id: string,
+    ownerKey: string | string[] | undefined,
+    userId: string
+  ): Promise<SitacIncident> {
+    const current = await this.getRaw(id)
+    if (current.ownerId || !matchesSecret(ownerKey, current.ownerKeyHash)) {
+      throw new ForbiddenException('Only the creator can keep this room')
+    }
+    const [row] = await getDb()
+      .update(incidents)
+      .set({ ownerId: userId, ownerKeyHash: null, expiresAt: null })
+      .where(and(eq(incidents.id, id), isNull(incidents.ownerId), isNotExpired))
+      .returning()
+    if (!row) throw new NotFoundException('Incident not found')
+    return incidentFromRow(row, { viewerId: userId })
+  }
+
+  async deleteOwned(id: string, userId: string): Promise<void> {
+    const deleted = await this.deleteWhere(
+      and(eq(incidents.id, id), eq(incidents.ownerId, userId))
+    )
+    if (deleted === 0) throw new NotFoundException('Incident not found')
+  }
+
+  async deleteRooms(ids: string[]): Promise<number> {
+    return this.deleteWhere(inArray(incidents.id, ids))
+  }
+
+  async deleteExpiredRooms(): Promise<number> {
+    const isEmptyAfterADay = and(
+      isNull(incidents.ownerId),
+      lt(incidents.createdAt, sql`now() - interval '24 hours'`),
+      notExists(
+        getDb()
+          .select({ id: events.id })
+          .from(events)
+          .where(eq(events.incidentId, incidents.id))
+      )
+    )
+    return this.deleteWhere(
+      or(lte(incidents.expiresAt, sql`now()`), isEmptyAfterADay)
+    )
+  }
+
+  private async deleteWhere(where: SQL | undefined): Promise<number> {
+    if (!where) throw new Error('Refusing to delete every room')
     const deleted = await getDb()
       .delete(incidents)
-      .where(
-        and(
-          lt(incidents.createdAt, sql`now() - interval '24 hours'`),
-          notExists(
-            getDb()
-              .select({ id: events.id })
-              .from(events)
-              .where(eq(events.incidentId, incidents.id))
-          )
-        )
-      )
+      .where(where)
       .returning({ id: incidents.id })
     for (const { id } of deleted) {
       incidentAccessChangedBus.next({ incidentId: id })

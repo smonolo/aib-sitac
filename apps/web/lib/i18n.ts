@@ -12,15 +12,19 @@ export const copy = {
   titlePlaceholder: 'es. Incendio Val di …',
   passphraseLabel: 'Password (opzionale)',
   createHint:
-    'Senza password, chiunque può aprire l’intervento dall’elenco e modificare la mappa. Gli interventi senza segni vengono eliminati dopo 24 ore.',
+    'Senza password, chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
+  createTemporary:
+    'Senza account l’intervento viene eliminato dopo 7 giorni, o dopo 24 ore se resta senza segni.',
+  createTemporarySignIn: 'Accedi per conservarlo',
+  createPermanent: 'L’intervento resta nel tuo account finché non lo elimini.',
   createTooMany: 'Hai creato troppi interventi. Riprova più tardi.',
   actorLabel: 'Nome',
   actorPlaceholder: 'es. Sala / Caposquadra',
   actorDialogTitle: 'Il tuo nome',
   actorDialogHint:
-    'Nome visualizzato sulle modifiche alla mappa. Resta solo su questo dispositivo — niente account.',
+    'Compare sulle modifiche alla mappa e sugli interventi che crei. Resta salvato su questo dispositivo.',
   actorDialogSave: 'Salva',
-  actorDialogLogout: 'Esci',
+  actorDialogClear: 'Rimuovi nome',
   actorDialogOpen: 'Profilo',
   actorRequired: 'Imposta un nome prima di modificare la mappa.',
   createCta: 'Crea intervento',
@@ -81,6 +85,16 @@ export const copy = {
     'Senza password: chiunque può aprire l’intervento dall’elenco e modificare la mappa.',
   roomOwnerOnly:
     'Titolo e password di un intervento senza password si cambiano solo dal browser che lo ha creato.',
+  roomAccountOnly:
+    'Titolo e password di questo intervento si cambiano solo dall’account che lo ha creato.',
+  roomExpires: 'Scade il {date}',
+  roomExpiresHint:
+    'Scade il {date}, perché è stato creato senza account. Dopo quella data viene eliminato.',
+  roomKeep: 'Salva nel mio account',
+  roomKeepSignIn: 'Accedi per conservarlo',
+  roomDelete: 'Elimina intervento',
+  roomDeleteBody:
+    'Eliminare «{name}» con tutti i suoi segni? Sparisce per tutti e non si può recuperare.',
   roomPassPlaceholder: 'Nuova password (min. 4)',
   roomPassTooShort: 'Password: minimo 4 caratteri',
   roomSaved: 'Salvato',
@@ -96,7 +110,6 @@ export const copy = {
   deleteMarkBodyNamed:
     'Rimuovere «{name}» dalla mappa? L’azione resta nella timeline.',
   deleteMarkConfirm: 'Elimina',
-  deleteMarkCancel: 'Annulla',
   moveFeature: 'Sposta',
   editTextFeature: 'Modifica',
   finishMove: 'Termina',
@@ -120,7 +133,7 @@ export const copy = {
     'L’indirizzo potrebbe essere sbagliato o la pagina è stata spostata.',
   roomNotFoundTitle: 'Intervento non trovato',
   roomNotFoundBody:
-    'Il link potrebbe essere incompleto o sbagliato. Controllalo, oppure cerca l’intervento dalla home.',
+    'Il link potrebbe essere sbagliato, oppure l’intervento è stato eliminato: quelli creati senza account durano 7 giorni.',
   roomErrorTitle: 'Mappa non disponibile',
   crashTitle: 'Qualcosa è andato storto',
   crashBody: 'I segni già salvati non vanno persi. Riprova tra un momento.',
@@ -135,6 +148,114 @@ export const copy = {
     'Questa mappa ha raggiunto il limite di 2.000 modifiche. Crea un nuovo intervento.',
   errorUnavailable:
     'Il servizio non è disponibile al momento. Riprova più tardi.',
+  errorSession: 'La sessione è scaduta. Accedi di nuovo.',
+  errorCredentials: 'Email o password non corretta.',
+  errorEmailTaken: 'Questa email ha già un account.',
+  errorCurrentPassword: 'La password attuale non è corretta.',
+  errorPasswordLink:
+    'Questo link è scaduto o è già stato usato. Chiedine uno nuovo.',
+  signIn: 'Accedi',
+  signUp: 'Crea account',
+  signOut: 'Esci',
+  accountOpen: 'Il tuo account',
+  loginTitle: 'Accedi',
+  loginLead:
+    'Ritrovi i tuoi interventi da qualsiasi dispositivo e li conservi senza scadenza.',
+  loginNoAccount: 'Non hai un account?',
+  loginForgot: 'Password dimenticata? Scrivi a',
+  registerTitle: 'Crea un account',
+  registerLead:
+    'Gli interventi creati con un account non scadono. L’app funziona anche senza.',
+  registerHasAccount: 'Hai già un account?',
+  registerLegal: 'Prima di continuare leggi',
+  registerLegalAnd: 'e',
+  emailLabel: 'Email',
+  accountPasswordLabel: 'Password',
+  accountPasswordHint:
+    'Almeno 10 caratteri. Conservala bene: non possiamo inviarti un’email per recuperarla.',
+  newPasswordTitle: 'Scegli una password',
+  newPasswordLead:
+    'Dopo il salvataggio entri nel tuo account e gli altri dispositivi vengono disconnessi.',
+  newPasswordLabel: 'Nuova password',
+  newPasswordSave: 'Salva password',
+  accountNav: 'Account',
+  accountIncidents: 'I miei interventi',
+  accountIncidentsLead:
+    'Gli interventi creati con questo account. Non scadono, e solo tu puoi rinominarli, proteggerli o eliminarli.',
+  accountIncidentsEmpty: 'Nessun intervento in questo account.',
+  accountIncidentsNew: 'Nuovo intervento',
+  accountManage: 'Gestisci {name}',
+  settingsTitle: 'Impostazioni',
+  settingsProfile: 'Profilo',
+  settingsName: 'Nome completo',
+  settingsNameHint:
+    'È pubblico: compare sugli interventi che crei e sui segni che aggiungi. Vale per le prossime modifiche.',
+  settingsSaved: 'Salvato',
+  settingsSave: 'Salva',
+  settingsPassword: 'Password',
+  settingsPasswordHint:
+    'Cambiandola, gli altri dispositivi vengono disconnessi.',
+  settingsCurrentPassword: 'Password attuale',
+  settingsPasswordSave: 'Cambia password',
+  settingsSession: 'Sessione',
+  settingsSignedInAs: 'Hai effettuato l’accesso come {email}.',
+  settingsDelete: 'Elimina account',
+  settingsDeleteHint:
+    'Elimina l’account e tutti i suoi interventi, per tutti. I segni che hai aggiunto agli interventi di altri restano, con il nome che avevi.',
+  settingsDeleteConfirm: 'Elimina per sempre',
+  settingsDeletePassword: 'Conferma con la tua password',
+  cancel: 'Annulla',
+  adminTitle: 'Amministrazione',
+  adminUsers: 'Utenti',
+  adminIncidents: 'Interventi',
+  adminTemporary: 'Temporanei',
+  adminLegacy: 'Precedenti agli account',
+  adminStorage: 'Spazio usato',
+  adminStorageOf: '{used} di {total} MB',
+  adminFilter: 'Filtra gli interventi',
+  adminFilters: {
+    all: 'Tutti',
+    account: 'Con account',
+    temporary: 'Temporanei',
+    legacy: 'Precedenti agli account',
+    empty: 'Senza segni',
+    inactive: 'Fermi da 90 giorni',
+  },
+  adminSearchIncidents: 'Cerca titolo, creatore o email',
+  adminSearchUsers: 'Cerca email o nome',
+  adminSelectAll: 'Seleziona tutti in questa pagina',
+  adminSelect: 'Seleziona {name}',
+  adminSelected: '{count} selezionati',
+  adminNone: 'Nessun risultato.',
+  adminColTitle: 'Titolo',
+  adminColOwner: 'Account',
+  adminColCreated: 'Creato',
+  adminColActivity: 'Ultima attività',
+  adminColChanges: 'Modifiche',
+  adminColSize: 'kB',
+  adminColExpires: 'Scadenza',
+  adminColEmail: 'Email',
+  adminColName: 'Nome',
+  adminColLastLogin: 'Ultimo accesso',
+  adminColIncidents: 'Interventi',
+  adminColPassword: 'Password',
+  adminIsAdmin: 'Admin',
+  adminNever: 'Mai',
+  adminDelete: 'Elimina',
+  adminExpire: 'Fai scadere tra 7 giorni',
+  adminDeleteIncidentsTitle: 'Elimina interventi',
+  adminDeleteIncidentsBody:
+    'Eliminare {count} interventi con tutti i loro segni? Non si possono recuperare.',
+  adminExpireBody:
+    'Eliminare tra 7 giorni {count} interventi senza account? Chi li ha creati può ancora salvarli nel proprio account.',
+  adminDeleteUsersTitle: 'Elimina utenti',
+  adminDeleteUsersBody:
+    'Eliminare {count} utenti e tutti i loro interventi? Non si possono recuperare. Gli account admin vengono saltati.',
+  adminPasswordLink: 'Crea link',
+  adminPasswordLinkTitle: 'Link per la nuova password',
+  adminPasswordLinkBody:
+    'Invialo solo a {email}, dopo aver verificato che la richiesta sia sua. Funziona una volta, fino al {date}.',
+  adminCopyLink: 'Copia link',
   markNotSaved: 'Segno non salvato.',
   markNotDeleted: 'Segno non eliminato.',
   mapLabel: 'Mappa',
@@ -189,7 +310,7 @@ export function t(): Copy {
   return copy
 }
 
-function formatTemplate(
+export function formatTemplate(
   template: string,
   vars: Record<string, string | number>
 ): string {

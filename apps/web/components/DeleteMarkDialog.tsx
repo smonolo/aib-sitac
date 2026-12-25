@@ -1,7 +1,6 @@
 'use client'
 
-import { AppDialog } from '@/components/ui/app-dialog'
-import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { t } from '@/lib/i18n'
 
 type Props = {
@@ -20,38 +19,17 @@ export function DeleteMarkDialog({
   const c = t()
 
   return (
-    <AppDialog
+    <ConfirmDialog
       open={open}
       title={c.deleteMarkTitle}
-      closeLabel={c.deleteMarkCancel}
-      onClose={onCancel}
-    >
-      <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
-        {markLabel
+      body={
+        markLabel
           ? c.deleteMarkBodyNamed.replace('{name}', markLabel)
-          : c.deleteMarkBody}
-      </p>
-
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="flex-1"
-          onClick={onCancel}
-        >
-          {c.deleteMarkCancel}
-        </Button>
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          className="flex-1"
-          onClick={onConfirm}
-        >
-          {c.deleteMarkConfirm}
-        </Button>
-      </div>
-    </AppDialog>
+          : c.deleteMarkBody
+      }
+      confirmLabel={c.deleteMarkConfirm}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   )
 }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { SessionProvider } from '@/components/SessionProvider'
 import { cn } from '@/lib/utils'
 import { themeBootScript } from '@/lib/theme'
 import './globals.css'
@@ -51,7 +52,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body className="flex h-dvh flex-col overflow-hidden bg-aib-canvas text-aib-fg antialiased dark:bg-aib-canvas-inverse dark:text-aib-fg-inverse">
-        {children}
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   )

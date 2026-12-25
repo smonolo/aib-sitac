@@ -4,7 +4,7 @@ Part of **[OpenAIB](https://aib.smnl.dev)**, together with [AIB Camera](https://
 
 Independent, unofficial **tactical situation map (SITAC)** for wildfires / **incendi boschivi**: draw symbols, areas, and arrows on a shared map, with every mark timestamped so you can scrub how the scenario developed.
 
-**Test version** — not for managing real emergencies. There are no accounts: just the map features and an optional room password.
+**Test version** — not for managing real emergencies. Accounts are optional: rooms made without one last 7 days, rooms made with one do not expire. Any room can have a password.
 
 **Open to anyone** — anyone can try it; it is not limited to a single organization.
 
@@ -17,6 +17,8 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 ## Features (v1)
 
 - Create an **intervento** room (optional password); open rooms from the home list (title search + pagination); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
+- Optional **accounts** (email + password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; **Impostazioni** sets the full name, changes the password, signs out or deletes the account with all its rooms
+- A room made without an account can be saved to one, before it expires, from the browser that created it
 - Rooms open framed on their current marks (or on the marks of the shared `?step=N`); rooms without marks open on the center saved at creation
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
 - **Cursore** mode to select marks; **Sposta** to drag-reposition then **Termina** (live only); **Modifica** to edit text-mark labels; draw **Freccia** / **Forma** / **Testo** (plus tactical symbols); soft-delete via tombstone events
@@ -87,8 +89,10 @@ npm run db:migrate    # optional; API startup also migrates
 - Per visitor: 5 new rooms per hour and 15 per day; 120 marks per minute and 3,000 per day
 - Overall: 200 new rooms per day; new rooms pause at 400 MB of stored data and new marks at 500 MB, while reading keeps working
 - Per room: 2,000 changes
-- Rooms that never had a mark are deleted after 24 hours. Other rooms never expire
-- Only the browser that created an open room can rename it or set its password
+- Per visitor: 5 new accounts per hour and 10 per day, 20 password attempts per 15 minutes; 100 new accounts per day overall
+- Rooms made without an account are deleted after 7 days, or after 24 hours if they never had a mark. Rooms of an account do not expire
+- Rooms made before accounts existed keep no expiry until an admin sets one
+- A room of an account is managed only from that account. Without an account, an open room is managed from the browser that created it, a protected one with its password
 
 List or delete rooms by hand:
 
@@ -99,6 +103,21 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 ```
 
 `npm run rooms` acts on the database in `DATABASE_URL`, and deleting a room cannot be undone.
+
+## Accounts and admin
+
+`/admin` is not linked anywhere and looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches; rooms from before accounts can be set to expire in 7 days. It never shows the contents of a protected room.
+
+An admin needs an email listed in `ADMIN_EMAILS` (comma-separated, in `.env`) **and** an account confirmed with a link created on the server. Listing an email is not enough, because the app does not verify emails at sign-up. Those emails cannot be registered from the app.
+
+```bash
+npm run users link you@example.com
+docker compose exec api node apps/api/dist/users.js link you@example.com   # on the VM
+```
+
+The command creates the account if needed and prints a one-time link, valid for 24 hours, to set its password. The app sends no email, so this is also how a forgotten password is recovered; from `/admin`, **Crea link** does the same for any user. Check who is asking before sharing a link.
+
+Sessions are HttpOnly cookies on the API host, so the web app and the API must share the same registrable domain (`smnl.dev`).
 
 ## Privacy notes
 

@@ -1,0 +1,154 @@
+'use client'
+
+import { useState } from 'react'
+import type { AdminUser } from '@aib-sitac/core'
+import {
+  AdminTable,
+  type AdminBatchAction,
+  type AdminColumn,
+} from '@/components/admin/AdminTable'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { accountErrorMessage } from '@/lib/account-error'
+import {
+  createPasswordLink,
+  deleteAdminUsers,
+  listAdminUsers,
+} from '@/lib/admin-api'
+import { formatTemplate, t } from '@/lib/i18n'
+import { formatTs } from '@/lib/storage'
+
+const c = t()
+
+const DELETE: AdminBatchAction = {
+  label: c.adminDelete,
+  title: c.adminDeleteUsersTitle,
+  body: c.adminDeleteUsersBody,
+  run: deleteAdminUsers,
+}
+
+type SharedLink = { email: string; url: string; expiresAt: string }
+
+export function AdminUsers({ onChanged }: { onChanged: () => void }) {
+  const [link, setLink] = useState<SharedLink | null>(null)
+  const [linkOpen, setLinkOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const createLink = async (user: AdminUser) => {
+    setError(null)
+    setCopied(false)
+    try {
+      const { token, expiresAt } = await createPasswordLink(user.id)
+      setLink({
+        email: user.email,
+        url: `${window.location.origin}/password#${token}`,
+        expiresAt,
+      })
+      setLinkOpen(true)
+    } catch (err) {
+      setError(accountErrorMessage(err))
+    }
+  }
+
+  const copyLink = async () => {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link.url)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  const columns: AdminColumn<AdminUser>[] = [
+    {
+      label: c.adminColEmail,
+      render: user => (
+        <span className="font-semibold">
+          {user.email}
+          {user.isAdmin ? ` · ${c.adminIsAdmin}` : ''}
+        </span>
+      ),
+    },
+    { label: c.adminColName, render: user => user.fullName ?? '—' },
+    {
+      label: c.adminColCreated,
+      render: user => (
+        <time className="font-mono tracking-tight">
+          {formatTs(user.createdAt)}
+        </time>
+      ),
+    },
+    {
+      label: c.adminColLastLogin,
+      render: user =>
+        user.lastLoginAt ? (
+          <time className="font-mono tracking-tight">
+            {formatTs(user.lastLoginAt)}
+          </time>
+        ) : (
+          c.adminNever
+        ),
+    },
+    {
+      label: c.adminColIncidents,
+      render: user => <span className="font-mono">{user.incidents}</span>,
+    },
+    {
+      label: c.adminColPassword,
+      render: user => (
+        <button
+          type="button"
+          className="aib-link pointer-coarse:min-h-11"
+          onClick={() => void createLink(user)}
+        >
+          {c.adminPasswordLink}
+        </button>
+      ),
+    },
+  ]
+
+  return (
+    <div className="flex flex-col gap-3">
+      {error ? (
+        <p className="aib-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <AdminTable
+        columns={columns}
+        actions={[DELETE]}
+        searchLabel={c.adminSearchUsers}
+        itemName={user => user.email}
+        load={listAdminUsers}
+        onChanged={onChanged}
+      />
+      <AppDialog
+        open={linkOpen}
+        title={c.adminPasswordLinkTitle}
+        closeLabel={c.aboutClose}
+        onClose={() => setLinkOpen(false)}
+      >
+        <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          {link
+            ? formatTemplate(c.adminPasswordLinkBody, {
+                email: link.email,
+                date: formatTs(link.expiresAt),
+              })
+            : null}
+        </p>
+        <Input
+          readOnly
+          value={link?.url ?? ''}
+          aria-label={c.adminPasswordLinkTitle}
+          onFocus={e => e.target.select()}
+        />
+        <Button type="button" onClick={() => void copyLink()}>
+          {copied ? c.copied : c.adminCopyLink}
+        </Button>
+      </AppDialog>
+    </div>
+  )
+}

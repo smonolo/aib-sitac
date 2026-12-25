@@ -1,6 +1,5 @@
 import Link from 'next/link'
-import { BrandTitle } from '@/components/BrandTitle'
-import { CardPage } from '@/components/CardPage'
+import { PageHeading, PageShell } from '@/components/layout/PageShell'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -14,29 +13,26 @@ type Props = {
 export function MessagePage({ title, body, onRetry }: Props) {
   const c = t()
   return (
-    <CardPage>
-      <div className="flex flex-col items-center gap-6 text-center">
-        <BrandTitle size="sidebar" />
-        <div className="flex flex-col gap-2" role="alert">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.4px]">
-            {title}
-          </h1>
-          <p className="text-[15px] leading-normal text-aib-muted dark:text-aib-muted-dark">
-            {body}
-          </p>
-        </div>
+    <PageShell>
+      <div role="alert">
+        <PageHeading title={title} lead={body} />
       </div>
-      <div className="flex flex-col gap-2">
-        {onRetry ? <Button onClick={onRetry}>{c.retry}</Button> : null}
+      <div className="mt-8 flex flex-col gap-2 sm:flex-row">
+        {onRetry ? (
+          <Button className="sm:px-6" onClick={onRetry}>
+            {c.retry}
+          </Button>
+        ) : null}
         <Link
           href="/"
           className={cn(
-            buttonVariants({ variant: onRetry ? 'secondary' : 'default' })
+            buttonVariants({ variant: onRetry ? 'secondary' : 'default' }),
+            'sm:px-6'
           )}
         >
           {c.unlockBackHome}
         </Link>
       </div>
-    </CardPage>
+    </PageShell>
   )
 }

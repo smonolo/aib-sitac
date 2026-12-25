@@ -1,15 +1,31 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import type { SitacIncident } from '@aib-sitac/core'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { updateIncident } from '@/lib/api'
+import {
+  claimIncident,
+  deleteIncident,
+  isPassphraseError,
+  isSignInError,
+  updateIncident,
+} from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
-import { t } from '@/lib/i18n'
-import { clearPassphrase, readOwnerKey, writePassphrase } from '@/lib/storage'
+import { formatTemplate, t } from '@/lib/i18n'
+import { withNextPath } from '@/lib/next-path'
+import {
+  clearOwnerKey,
+  clearPassphrase,
+  formatTs,
+  readOwnerKey,
+  writePassphrase,
+} from '@/lib/storage'
 
 type Props = {
   open: boolean
@@ -19,6 +35,7 @@ type Props = {
   onIncidentChange?: (incident: SitacIncident) => void
   onPassphraseChanging?: (changing: boolean) => void
   onPassphraseChange?: (passphrase: string | null) => void
+  onDeleted?: () => void
 }
 
 export function RoomSettingsDialog({
@@ -29,16 +46,21 @@ export function RoomSettingsDialog({
   onIncidentChange,
   onPassphraseChanging,
   onPassphraseChange,
+  onDeleted,
 }: Props) {
   const c = t()
   const titleRef = useRef<HTMLInputElement>(null)
   const ownerKey = open ? readOwnerKey(incident.id) : null
-  const canEdit = incident.hasPassphrase || ownerKey !== null
+  const canEdit = incident.hasOwner
+    ? incident.isOwner
+    : incident.hasPassphrase || ownerKey !== null
+  const { account } = useSession()
   const [titleDraft, setTitleDraft] = useState(incident.title)
   const [passDraft, setPassDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -46,11 +68,48 @@ export function RoomSettingsDialog({
     setPassDraft('')
     setError(null)
     setSaved(false)
+    setDeleteOpen(false)
   }, [open, incident.title])
 
   const flashSaved = () => {
     setSaved(true)
     window.setTimeout(() => setSaved(false), 1500)
+  }
+
+  const failureMessage = (err: unknown) => {
+    const lostSession = incident.hasOwner && isPassphraseError(err)
+    return lostSession || isSignInError(err)
+      ? c.errorSession
+      : errorMessage(err)
+  }
+
+  const keepInAccount = async () => {
+    if (!ownerKey) return
+    setBusy(true)
+    setError(null)
+    try {
+      onIncidentChange?.(await claimIncident(incident.id, ownerKey))
+      clearOwnerKey(incident.id)
+      flashSaved()
+    } catch (err) {
+      setError(failureMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const deleteRoom = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteIncident(incident.id)
+      clearPassphrase(incident.id)
+      onDeleted?.()
+    } catch (err) {
+      setError(failureMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const saveTitle = async () => {
@@ -67,7 +126,7 @@ export function RoomSettingsDialog({
       onIncidentChange?.(updated)
       flashSaved()
     } catch (err) {
-      setError(errorMessage(err))
+      setError(failureMessage(err))
     } finally {
       setBusy(false)
     }
@@ -94,7 +153,7 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(errorMessage(err))
+      setError(failureMessage(err))
     } finally {
       setBusy(false)
       onPassphraseChanging?.(false)
@@ -117,7 +176,7 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(errorMessage(err))
+      setError(failureMessage(err))
     } finally {
       setBusy(false)
       onPassphraseChanging?.(false)
@@ -200,9 +259,64 @@ export function RoomSettingsDialog({
         </>
       ) : (
         <p className="text-[13px] leading-normal text-aib-muted dark:text-aib-muted-dark">
-          {c.roomOwnerOnly}
+          {incident.hasOwner ? c.roomAccountOnly : c.roomOwnerOnly}
         </p>
       )}
+
+      {incident.expiresAt || (!incident.hasOwner && ownerKey) ? (
+        <div className="flex flex-col gap-2 border-t border-aib-border pt-4 dark:border-aib-border-dark">
+          {incident.expiresAt ? (
+            <p className="text-[13px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+              {formatTemplate(c.roomExpiresHint, {
+                date: formatTs(incident.expiresAt),
+              })}
+            </p>
+          ) : null}
+          {!ownerKey ? null : account ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              onClick={() => void keepInAccount()}
+            >
+              {c.roomKeep}
+            </Button>
+          ) : (
+            <Link
+              href={withNextPath('/login', `/i/${incident.id}`)}
+              className="aib-link text-[13px]"
+            >
+              {c.roomKeepSignIn}
+            </Link>
+          )}
+        </div>
+      ) : null}
+
+      {incident.isOwner ? (
+        <div className="border-t border-aib-border pt-4 dark:border-aib-border-dark">
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="w-full"
+            disabled={busy}
+            onClick={() => setDeleteOpen(true)}
+          >
+            {c.roomDelete}
+          </Button>
+          <ConfirmDialog
+            open={deleteOpen}
+            title={c.roomDelete}
+            body={formatTemplate(c.roomDeleteBody, { name: incident.title })}
+            confirmLabel={c.deleteFeature}
+            busy={busy}
+            error={error}
+            onConfirm={() => void deleteRoom()}
+            onCancel={() => setDeleteOpen(false)}
+          />
+        </div>
+      ) : null}
 
       {saved ? (
         <p className="text-[13px] text-aib-muted dark:text-aib-muted-dark">

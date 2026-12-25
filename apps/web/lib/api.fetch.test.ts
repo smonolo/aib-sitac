@@ -37,7 +37,7 @@ describe('api fetch client', () => {
       expect.stringMatching(/\/api\/incidents$/),
       expect.objectContaining({
         method: 'POST',
-        credentials: 'omit',
+        credentials: 'include',
       })
     )
     const init = fetchMock.mock.calls[0]![1] as RequestInit

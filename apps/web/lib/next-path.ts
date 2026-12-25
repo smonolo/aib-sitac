@@ -1,0 +1,19 @@
+const HERE = 'https://app.invalid'
+export const ACCOUNT_PATH = '/account'
+
+export function safeNextPath(next: string | string[] | undefined): string {
+  if (typeof next !== 'string' || !next.startsWith('/')) return ACCOUNT_PATH
+  try {
+    const url = new URL(next, HERE)
+    if (url.origin !== HERE) return ACCOUNT_PATH
+    return `${url.pathname}${url.search}`
+  } catch {
+    return ACCOUNT_PATH
+  }
+}
+
+export function withNextPath(path: string, next: string): string {
+  return next === ACCOUNT_PATH
+    ? path
+    : `${path}?next=${encodeURIComponent(next)}`
+}
