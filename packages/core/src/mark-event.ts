@@ -1,11 +1,13 @@
 import { getSymbol } from './symbols'
 import type { GeometryKind, SymbolId } from './symbols'
-import type { SitacEvent } from './types'
+import type { SitacEvent, SitacGeometry } from './types'
+
+export type MarkAction = 'add' | 'move' | 'edit' | 'remove'
 
 export type MarkEventSummary = {
   eventId: string
   ts: string
-  action: 'add' | 'remove'
+  action: MarkAction
   featureId: string
   symbolId: SymbolId | null
   geometryKind: GeometryKind | null
@@ -14,95 +16,68 @@ export type MarkEventSummary = {
   actorLabel: string | null
 }
 
-function propsFromPriorUpsert(
-  events: readonly SitacEvent[],
-  featureId: string,
-  beforeIndex: number
-): {
-  symbolId: SymbolId | null
-  geometryKind: GeometryKind | null
-  label: string | null
-  color: string | null
-} {
-  for (let i = beforeIndex - 1; i >= 0; i--) {
-    const event = events[i]!
-    if (event.op !== 'upsert_feature') continue
-    if (event.payload.featureId !== featureId) continue
-    const { properties } = event.payload
-    const symbol = getSymbol(properties.symbolId)
-    return {
-      symbolId: properties.symbolId,
-      geometryKind: properties.geometryKind,
-      label: properties.label?.trim() || symbol?.label || null,
-      color: properties.color ?? symbol?.color ?? null,
-    }
-  }
-  return {
-    symbolId: null,
-    geometryKind: null,
-    label: null,
-    color: null,
-  }
+type MarkDetails = Pick<
+  MarkEventSummary,
+  'symbolId' | 'geometryKind' | 'label' | 'color'
+>
+
+type KnownMark = {
+  details: MarkDetails
+  geometry: SitacGeometry
+  removed: boolean
 }
 
-function summarizeMarkEvent(
-  event: SitacEvent,
-  allMarkEvents: readonly SitacEvent[],
-  indexInMarkEvents: number,
-  fallbackLabel = 'Segno'
-): MarkEventSummary | null {
-  if (event.op === 'upsert_feature') {
-    const { featureId, properties } = event.payload
-    const symbol = getSymbol(properties.symbolId)
-    return {
-      eventId: event.id,
-      ts: event.ts,
-      action: 'add',
-      featureId,
-      symbolId: properties.symbolId,
-      geometryKind: properties.geometryKind,
-      label: properties.label?.trim() || symbol?.label || fallbackLabel,
-      color: properties.color ?? symbol?.color ?? null,
-      actorLabel: event.actorLabel?.trim() || null,
-    }
-  }
-
-  if (event.op === 'delete_feature') {
-    const prior = propsFromPriorUpsert(
-      allMarkEvents,
-      event.payload.featureId,
-      indexInMarkEvents
-    )
-    const symbol = prior.symbolId ? getSymbol(prior.symbolId) : undefined
-    return {
-      eventId: event.id,
-      ts: event.ts,
-      action: 'remove',
-      featureId: event.payload.featureId,
-      symbolId: prior.symbolId,
-      geometryKind: prior.geometryKind,
-      label: prior.label || symbol?.label || fallbackLabel,
-      color: prior.color,
-      actorLabel: event.actorLabel?.trim() || null,
-    }
-  }
-
-  return null
+function upsertAction(
+  prior: KnownMark | undefined,
+  geometry: SitacGeometry
+): MarkAction {
+  if (!prior || prior.removed) return 'add'
+  return JSON.stringify(prior.geometry) === JSON.stringify(geometry)
+    ? 'edit'
+    : 'move'
 }
 
 export function summarizeMarkEvents(
   markEvents: readonly SitacEvent[],
   fallbackLabel = 'Segno'
 ): MarkEventSummary[] {
+  const known = new Map<string, KnownMark>()
   const out: MarkEventSummary[] = []
-  for (let i = 0; i < markEvents.length; i++) {
-    const summary = summarizeMarkEvent(
-      markEvents[i]!,
-      markEvents,
-      i,
-      fallbackLabel
-    )
-    if (summary) out.push(summary)
+
+  for (const event of markEvents) {
+    if (event.op !== 'upsert_feature' && event.op !== 'delete_feature') continue
+    const { featureId } = event.payload
+    const prior = known.get(featureId)
+    const base = {
+      eventId: event.id,
+      ts: event.ts,
+      featureId,
+      actorLabel: event.actorLabel?.trim() || null,
+    }
+
+    if (event.op === 'delete_feature') {
+      if (prior) prior.removed = true
+      const details = prior?.details ?? {
+        symbolId: null,
+        geometryKind: null,
+        label: fallbackLabel,
+        color: null,
+      }
+      out.push({ ...base, ...details, action: 'remove' })
+      continue
+    }
+
+    const { geometry, properties } = event.payload
+    const symbol = getSymbol(properties.symbolId)
+    const details: MarkDetails = {
+      symbolId: properties.symbolId,
+      geometryKind: properties.geometryKind,
+      label: properties.label?.trim() || symbol?.label || fallbackLabel,
+      color: properties.color ?? symbol?.color ?? null,
+    }
+    out.push({ ...base, ...details, action: upsertAction(prior, geometry) })
+    known.set(featureId, { details, geometry, removed: false })
   }
+
   return out
 }

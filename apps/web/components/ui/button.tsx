@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-transparent text-[14px] font-semibold whitespace-nowrap transition-opacity outline-none select-none focus-visible:ring-2 focus-visible:ring-aib-track-active/40 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-transparent text-[14px] font-semibold whitespace-nowrap transition-opacity select-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
   {
     variants: {
       variant: {
@@ -19,8 +19,8 @@ const buttonVariants = cva(
       },
       size: {
         default: 'min-h-[52px] rounded-aib px-3',
-        sm: 'min-h-9 rounded-aib-sm px-2.5 text-[13px]',
-        xs: 'min-h-7 rounded-aib-sm px-2 text-[12px] font-medium',
+        sm: 'min-h-9 pointer-coarse:min-h-11 rounded-aib-sm px-2.5 text-[13px]',
+        xs: 'min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-aib-sm px-2 text-[12px] font-medium',
       },
     },
     defaultVariants: {
@@ -45,4 +45,4 @@ function Button({
   )
 }
 
-export { Button }
+export { Button, buttonVariants }

@@ -93,8 +93,10 @@ describe('TextMarkDialog', () => {
 
   test('backdrop click cancels', async () => {
     const user = userEvent.setup()
-    const { props, container } = renderDialog({ value: 'x' })
-    await user.click(container.firstChild as Element)
+    const { props } = renderDialog({ value: 'x' })
+    await user.click(
+      document.querySelector('[data-slot=dialog-viewport]') as Element
+    )
     expect(props.onCancel).toHaveBeenCalledTimes(1)
     expect(props.onConfirm).not.toHaveBeenCalled()
   })

@@ -1,5 +1,6 @@
 import { DEFAULT_CENTER, type SitacIncident } from '@aib-sitac/core'
 import { isPassphraseError } from './api'
+import { errorMessage } from './error-message'
 
 export function lockedIncidentStub(id: string, title: string): SitacIncident {
   return {
@@ -20,7 +21,7 @@ export type UnlockFailure =
 
 export function classifyUnlockError(err: unknown): UnlockFailure {
   if (isPassphraseError(err)) return { kind: 'wrong_passphrase' }
-  return { kind: 'other', message: String(err) }
+  return { kind: 'other', message: errorMessage(err) }
 }
 
 export type GateLoadResult =
@@ -38,7 +39,7 @@ export async function resolveRoomGate(opts: {
       const incident = await opts.loadIncident(null)
       return { status: 'open', incident, passphrase: null }
     } catch (err) {
-      return { status: 'error', message: String(err) }
+      return { status: 'error', message: errorMessage(err) }
     }
   }
 
@@ -53,7 +54,7 @@ export async function resolveRoomGate(opts: {
     }
   } catch (err) {
     if (isPassphraseError(err)) return { status: 'locked' }
-    return { status: 'error', message: String(err) }
+    return { status: 'error', message: errorMessage(err) }
   }
 }
 

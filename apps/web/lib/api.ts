@@ -19,6 +19,10 @@ export function isPassphraseError(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 401 || err.status === 403)
 }
 
+export function isNotFoundError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404
+}
+
 function apiBase(): string {
   if (typeof window !== 'undefined') {
     return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
@@ -45,7 +49,17 @@ function headers(passphrase?: string | null): HeadersInit {
   return h
 }
 
+export const OFFLINE_STATUS = 0
+
 const fetchDefaults: RequestInit = { credentials: 'omit' }
+
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch {
+    throw new ApiError('Network request failed', OFFLINE_STATUS)
+  }
+}
 
 async function parseJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -65,7 +79,7 @@ async function parseJson<T>(res: Response): Promise<T> {
 export async function createIncident(
   input: CreateIncidentInput
 ): Promise<SitacIncident> {
-  const res = await fetch(`${apiBase()}/api/incidents`, {
+  const res = await request(`${apiBase()}/api/incidents`, {
     ...fetchDefaults,
     method: 'POST',
     headers: headers(),
@@ -84,7 +98,7 @@ export async function listIncidents(
   if (query.page) params.set('page', String(query.page))
   if (query.pageSize) params.set('pageSize', String(query.pageSize))
   const qs = params.toString()
-  const res = await fetch(`${apiBase()}/api/incidents${qs ? `?${qs}` : ''}`, {
+  const res = await request(`${apiBase()}/api/incidents${qs ? `?${qs}` : ''}`, {
     ...fetchDefaults,
     cache: 'no-store',
   })
@@ -94,7 +108,7 @@ export async function listIncidents(
 export async function getIncidentGate(
   id: string
 ): Promise<{ hasPassphrase: boolean }> {
-  const res = await fetch(`${apiBase()}/api/incidents/${id}/gate`, {
+  const res = await request(`${apiBase()}/api/incidents/${id}/gate`, {
     ...fetchDefaults,
     cache: 'no-store',
   })
@@ -105,7 +119,7 @@ export async function getIncident(
   id: string,
   passphrase?: string | null
 ): Promise<SitacIncident> {
-  const res = await fetch(`${apiBase()}/api/incidents/${id}`, {
+  const res = await request(`${apiBase()}/api/incidents/${id}`, {
     ...fetchDefaults,
     headers: headers(passphrase),
     cache: 'no-store',
@@ -123,7 +137,7 @@ export async function updateIncident(
   input: UpdateIncidentInput,
   passphrase?: string | null
 ): Promise<SitacIncident> {
-  const res = await fetch(`${apiBase()}/api/incidents/${id}`, {
+  const res = await request(`${apiBase()}/api/incidents/${id}`, {
     ...fetchDefaults,
     method: 'PATCH',
     headers: headers(passphrase),
@@ -136,7 +150,7 @@ export async function listEvents(
   incidentId: string,
   passphrase?: string | null
 ): Promise<SitacEvent[]> {
-  const res = await fetch(`${apiBase()}/api/incidents/${incidentId}/events`, {
+  const res = await request(`${apiBase()}/api/incidents/${incidentId}/events`, {
     ...fetchDefaults,
     headers: headers(passphrase),
     cache: 'no-store',
@@ -153,7 +167,7 @@ export async function appendEvent(
   },
   passphrase?: string | null
 ): Promise<SitacEvent> {
-  const res = await fetch(`${apiBase()}/api/incidents/${incidentId}/events`, {
+  const res = await request(`${apiBase()}/api/incidents/${incidentId}/events`, {
     ...fetchDefaults,
     method: 'POST',
     headers: headers(passphrase),

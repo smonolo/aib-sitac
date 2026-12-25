@@ -19,6 +19,7 @@ import { NotesIcon } from '@solar-icons/react/linear/notes'
 import { QuestionCircleIcon } from '@solar-icons/react/linear/question-circle'
 import { SettingsIcon } from '@solar-icons/react/linear/settings'
 import { Sun2Icon } from '@solar-icons/react/linear/sun-2'
+import { UndoLeftRoundIcon } from '@solar-icons/react/linear/undo-left-round'
 import { UserIcon } from '@solar-icons/react/linear/user'
 import type { ComponentType, SVGProps } from 'react'
 import { cn } from '@/lib/utils'
@@ -46,6 +47,7 @@ const ICONS = {
   menu: HamburgerMenuIcon,
   cursor: CursorIcon,
   settings: SettingsIcon,
+  undo: UndoLeftRoundIcon,
 } as const
 
 export type AppIconName = keyof typeof ICONS

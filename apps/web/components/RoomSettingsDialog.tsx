@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SitacIncident } from '@aib-sitac/core'
-import { AppIcon } from '@/components/icons/app-icon'
+import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { updateIncident } from '@/lib/api'
+import { errorMessage } from '@/lib/error-message'
 import { t } from '@/lib/i18n'
 import { clearPassphrase, writePassphrase } from '@/lib/storage'
 
@@ -17,6 +17,7 @@ type Props = {
   passphrase: string | null
   onClose: () => void
   onIncidentChange?: (incident: SitacIncident) => void
+  onPassphraseChanging?: (changing: boolean) => void
   onPassphraseChange?: (passphrase: string | null) => void
 }
 
@@ -26,9 +27,11 @@ export function RoomSettingsDialog({
   passphrase,
   onClose,
   onIncidentChange,
+  onPassphraseChanging,
   onPassphraseChange,
 }: Props) {
   const c = t()
+  const titleRef = useRef<HTMLInputElement>(null)
   const [titleDraft, setTitleDraft] = useState(incident.title)
   const [passDraft, setPassDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,8 +45,6 @@ export function RoomSettingsDialog({
     setError(null)
     setSaved(false)
   }, [open, incident.title])
-
-  if (!open) return null
 
   const flashSaved = () => {
     setSaved(true)
@@ -64,7 +65,7 @@ export function RoomSettingsDialog({
       onIncidentChange?.(updated)
       flashSaved()
     } catch (err) {
-      setError(String(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -77,6 +78,7 @@ export function RoomSettingsDialog({
       return
     }
     setBusy(true)
+    onPassphraseChanging?.(true)
     setError(null)
     try {
       const updated = await updateIncident(
@@ -90,14 +92,16 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(String(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
+      onPassphraseChanging?.(false)
     }
   }
 
   const removePassphrase = async () => {
     setBusy(true)
+    onPassphraseChanging?.(true)
     setError(null)
     try {
       const updated = await updateIncident(
@@ -111,99 +115,91 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(String(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
+      onPassphraseChanging?.(false)
     }
   }
 
   return (
-    <div className="aib-dialog-backdrop" onClick={onClose}>
-      <div
-        className="aib-dialog-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="room-settings-title"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="room-settings-title" className="aib-dialog-title">
-            {c.roomSettings}
-          </h2>
-          <IconButton aria-label={c.textDialogCancel} onClick={onClose}>
-            <AppIcon name="close" size={20} />
-          </IconButton>
-        </div>
+    <AppDialog
+      open={open}
+      title={c.roomSettings}
+      closeLabel={c.settingsClose}
+      initialFocus={titleRef}
+      onClose={onClose}
+    >
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="room-title">{c.roomTitleLabel}</Label>
+        <Input
+          ref={titleRef}
+          id="room-title"
+          value={titleDraft}
+          onChange={e => setTitleDraft(e.target.value)}
+          disabled={busy}
+        />
+        <Button
+          type="button"
+          size="sm"
+          disabled={
+            busy || !titleDraft.trim() || titleDraft.trim() === incident.title
+          }
+          onClick={() => void saveTitle()}
+        >
+          {c.roomTitleSave}
+        </Button>
+      </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="room-title">{c.roomTitleLabel}</Label>
-          <Input
-            id="room-title"
-            value={titleDraft}
-            onChange={e => setTitleDraft(e.target.value)}
-            disabled={busy}
-            autoFocus
-          />
+      <div className="flex flex-col gap-2 border-t border-aib-border pt-4 dark:border-aib-border-dark">
+        <Label htmlFor="room-pass">{c.roomPassLabel}</Label>
+        <p className="text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
+          {incident.hasPassphrase ? c.roomPassProtected : c.roomPassOpenHint}
+        </p>
+        <Input
+          id="room-pass"
+          type="password"
+          value={passDraft}
+          onChange={e => setPassDraft(e.target.value)}
+          placeholder={c.roomPassPlaceholder}
+          disabled={busy}
+          autoComplete="new-password"
+        />
+        <div className="flex gap-1.5">
           <Button
             type="button"
             size="sm"
-            disabled={
-              busy || !titleDraft.trim() || titleDraft.trim() === incident.title
-            }
-            onClick={() => void saveTitle()}
+            className="flex-1"
+            disabled={busy || passDraft.trim().length < 4}
+            onClick={() => void savePassphrase()}
           >
-            {c.roomTitleSave}
+            {c.roomPassSet}
           </Button>
-        </div>
-
-        <div className="flex flex-col gap-2 border-t border-aib-border pt-4 dark:border-aib-border-dark">
-          <Label htmlFor="room-pass">{c.roomPassLabel}</Label>
-          <p className="text-[12px] leading-snug text-aib-muted dark:text-aib-muted-dark">
-            {incident.hasPassphrase ? c.roomPassProtected : c.roomPassOpenHint}
-          </p>
-          <Input
-            id="room-pass"
-            type="password"
-            value={passDraft}
-            onChange={e => setPassDraft(e.target.value)}
-            placeholder={c.roomPassPlaceholder}
-            disabled={busy}
-            autoComplete="new-password"
-          />
-          <div className="flex gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              className="flex-1"
-              disabled={busy || passDraft.trim().length < 4}
-              onClick={() => void savePassphrase()}
-            >
-              {c.roomPassSet}
-            </Button>
+          {incident.hasPassphrase ? (
             <Button
               type="button"
               variant="secondary"
               size="sm"
               className="flex-1"
-              disabled={busy || !incident.hasPassphrase}
+              disabled={busy}
               onClick={() => void removePassphrase()}
             >
               {c.roomPassRemove}
             </Button>
-          </div>
+          ) : null}
         </div>
-
-        {saved ? (
-          <p className="text-[13px] text-aib-muted dark:text-aib-muted-dark">
-            {c.roomSaved}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="text-[13px] text-aib-brand">
-            {c.error}: {error}
-          </p>
-        ) : null}
       </div>
-    </div>
+
+      {saved ? (
+        <p className="text-[13px] text-aib-muted dark:text-aib-muted-dark">
+          {c.roomSaved}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="aib-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </AppDialog>
   )
 }

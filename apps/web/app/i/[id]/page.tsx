@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import type { SitacIncident } from '@aib-sitac/core'
-import { getIncident, getIncidentGate } from '@/lib/api'
+import { MessagePage } from '@/components/MessagePage'
+import { getIncident, getIncidentGate, isNotFoundError } from '@/lib/api'
+import { errorMessage } from '@/lib/error-message'
 import { t } from '@/lib/i18n'
 import {
   classifyUnlockError,
@@ -20,7 +22,7 @@ const SitacMap = dynamic(
     ssr: false,
     loading: () => (
       <div className="grid min-h-0 flex-1 place-items-center text-[13px] text-aib-muted dark:text-aib-muted-dark">
-        …
+        {t().loading}
       </div>
     ),
   }
@@ -34,6 +36,8 @@ export default function IncidentPage() {
   const [incident, setIncident] = useState<SitacIncident | null>(null)
   const [locked, setLocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [unlockBusy, setUnlockBusy] = useState(false)
   const [unlockError, setUnlockError] = useState<string | null>(null)
@@ -51,6 +55,7 @@ export default function IncidentPage() {
     let cancelled = false
     async function load() {
       setLoading(true)
+      setMissing(false)
       setError(null)
       setUnlockError(null)
       try {
@@ -79,7 +84,8 @@ export default function IncidentPage() {
         if (cancelled) return
         setIncident(null)
         setLocked(false)
-        setError(String(err))
+        setMissing(isNotFoundError(err))
+        setError(errorMessage(err))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -88,7 +94,7 @@ export default function IncidentPage() {
     return () => {
       cancelled = true
     }
-  }, [enterLocked, id])
+  }, [enterLocked, id, loadAttempt])
 
   const handleUnlock = async (pass: string) => {
     setUnlockBusy(true)
@@ -118,13 +124,17 @@ export default function IncidentPage() {
     )
   }
 
+  if (missing) {
+    return <MessagePage title={c.roomNotFoundTitle} body={c.roomNotFoundBody} />
+  }
+
   if (error || !incident) {
     return (
-      <main className="mx-auto flex min-h-0 w-full max-w-sm flex-1 flex-col justify-center gap-4 px-4 sm:px-5">
-        <p className="text-[15px] text-aib-brand">
-          {c.error}: {error ?? c.notFound}
-        </p>
-      </main>
+      <MessagePage
+        title={c.roomErrorTitle}
+        body={error ?? c.errorGeneric}
+        onRetry={() => setLoadAttempt(attempt => attempt + 1)}
+      />
     )
   }
 

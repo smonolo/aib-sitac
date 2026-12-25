@@ -62,7 +62,7 @@ describe('summarizeMarkEvents', () => {
     expect(summary?.geometryKind).toBe('text')
   })
 
-  test('text edit upsert is a second add step with the new label', () => {
+  test('text edit upsert is an edit step with the new label', () => {
     const noteEvents: SitacEvent[] = [
       {
         id: 'n1',
@@ -104,7 +104,7 @@ describe('summarizeMarkEvents', () => {
     expect(summaries[0]?.action).toBe('add')
     expect(summaries[0]?.label).toBe('Prima')
     expect(summaries[0]?.actorLabel).toBe('Sala')
-    expect(summaries[1]?.action).toBe('add')
+    expect(summaries[1]?.action).toBe('edit')
     expect(summaries[1]?.label).toBe('Dopo')
     expect(summaries[1]?.actorLabel).toBe('Caposquadra')
     expect(summaries[1]?.featureId).toBe('note-1')
@@ -227,5 +227,27 @@ describe('summarizeMarkEvents', () => {
     ]
     const [summary] = summarizeMarkEvents(withBlank)
     expect(summary?.actorLabel).toBe(null)
+  })
+
+  test('tells moves apart from additions, also after a removal', () => {
+    const upsert = (id: string, lng: number): SitacEvent => ({
+      id,
+      incidentId: 'i1',
+      ts: '2026-10-26T10:00:00.000Z',
+      actorLabel: 'Sala',
+      op: 'upsert_feature',
+      payload: {
+        featureId: 'f1',
+        geometry: { type: 'Point', coordinates: [lng, 45] },
+        properties: { symbolId: 'squad', geometryKind: 'point' },
+      },
+    })
+    const actions = summarizeMarkEvents([
+      upsert('a', 9),
+      upsert('b', 9.1),
+      events[1]!,
+      upsert('c', 9.1),
+    ]).map(summary => summary.action)
+    expect(actions).toEqual(['add', 'move', 'remove', 'add'])
   })
 })

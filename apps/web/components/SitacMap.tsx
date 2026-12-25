@@ -1,12 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import type {
   GeoJSONSource,
   Map as MapLibreMap,
   MapMouseEvent,
+  MapTouchEvent,
 } from 'maplibre-gl'
 import {
   SYMBOL_CATALOG,
@@ -19,6 +19,7 @@ import {
   summarizeMarkEvents,
   translateGeometry,
   type LonLat,
+  type MarkAction,
   type SitacEvent,
   type SitacFeature,
   type SitacGeometry,
@@ -29,6 +30,7 @@ import { AboutDialog } from '@/components/AboutDialog'
 import { ActorDialog } from '@/components/ActorDialog'
 import { DeleteMarkDialog } from '@/components/DeleteMarkDialog'
 import { ExportDialog } from '@/components/ExportDialog'
+import { BrandTitle } from '@/components/BrandTitle'
 import { AppIcon } from '@/components/icons/app-icon'
 import { MarkInfoDialog } from '@/components/MarkInfoDialog'
 import { RoomSettingsDialog } from '@/components/RoomSettingsDialog'
@@ -38,6 +40,7 @@ import { UnlockPassphraseDialog } from '@/components/UnlockPassphraseDialog'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Slider } from '@/components/ui/slider'
+import { errorMessage } from '@/lib/error-message'
 import { mapImageWithStrip } from '@/lib/export-image'
 import {
   appendEvent,
@@ -51,20 +54,28 @@ import {
   geometryKindLabel,
   t,
 } from '@/lib/i18n'
-import { BASEMAP_STYLE } from '@/lib/map-basemap'
+import { BASEMAP_STYLE, currentBasemapTone } from '@/lib/map-basemap'
 import {
   draftToDisplayGeoJson,
   featuresToDisplayGeoJson,
 } from '@/lib/map-display'
 import { MarkIcon, markIconSize } from '@/components/MarkIcon'
-import { addSitacSourcesAndLayers, PICK_LAYERS } from '@/lib/map-layers'
+import {
+  addSitacSourcesAndLayers,
+  highlightMark,
+  setHighlightVisible,
+  setMapTone,
+} from '@/lib/map-layers'
+import { featureIdsAt } from '@/lib/map-pick'
 import { formatTs, readActor } from '@/lib/storage'
 import {
   canBeginMove,
   canBeginTextEdit,
   canConfirmTextEdit,
   canDeleteSelected,
+  canFinishDraw,
   canShowTextEditAction,
+  isDoubleTap,
   textEditDraftFromFeature,
   textEditUpsertPayload,
 } from '@/lib/mark-controls'
@@ -83,12 +94,27 @@ const INITIAL_MARKS_VIEW = {
   animate: false,
 }
 
+const FLOATING_BAR_BOTTOM =
+  'calc(max(0.5rem, env(safe-area-inset-bottom)) + 2rem)'
+
 type ActiveTool = 'select' | SymbolId
 type DrawMode = 'idle' | 'drawing'
 type PendingText = { coordinates: LonLat }
 
 const ANNOTATION_SYMBOLS = SYMBOL_CATALOG.filter(s => isAnnotationSymbol(s.id))
 const TACTICAL_SYMBOLS = SYMBOL_CATALOG.filter(s => !isAnnotationSymbol(s.id))
+
+function primaryFontFamily(): string {
+  const [first = ''] = getComputedStyle(document.body).fontFamily.split(',')
+  return first.replace(/["']/g, '').trim()
+}
+
+const ACTION_LABELS: Record<MarkAction, string> = {
+  add: t().timelineAdded,
+  move: t().timelineMoved,
+  edit: t().timelineEdited,
+  remove: t().timelineRemoved,
+}
 
 type Props = {
   incident: SitacIncident
@@ -116,6 +142,9 @@ export function SitacMap({
   const c = t()
   const onAccessDeniedRef = useRef(onAccessDenied)
   onAccessDeniedRef.current = onAccessDenied
+  const latestPassphraseRef = useRef(passphrase)
+  latestPassphraseRef.current = passphrase
+  const passphraseChangingRef = useRef(false)
   const lockedRef = useRef(locked)
   lockedRef.current = locked
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -137,6 +166,7 @@ export function SitacMap({
   const [pendingText, setPendingText] = useState<PendingText | null>(null)
   const [editingText, setEditingText] = useState(false)
   const [textDraft, setTextDraft] = useState('')
+  const [textError, setTextError] = useState<string | null>(null)
   const [textEditBusy, setTextEditBusy] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [actorOpen, setActorOpen] = useState(false)
@@ -164,6 +194,7 @@ export function SitacMap({
   const moveDeltaRef = useRef<LonLat | null>(null)
   const moveDraggingRef = useRef(false)
   const moveBusyRef = useRef(false)
+  const lastTapRef = useRef<Parameters<typeof isDoubleTap>[0]>(null)
   const selectedFeatureRef = useRef<SitacFeature | null>(null)
 
   const selectMode = tool === 'select'
@@ -212,6 +243,11 @@ export function SitacMap({
     [markEvents, scrubTs]
   )
 
+  const showError = useCallback((message: string) => {
+    setError(message)
+    setMenuOpen(false)
+  }, [])
+
   const goToMarkStep = useCallback(
     (idx: number) => {
       if (markEvents.length === 0) {
@@ -238,6 +274,14 @@ export function SitacMap({
     setEvents(list)
     setEventsReady(true)
   }, [incident.id, passphrase])
+
+  const isAccessLost = useCallback(
+    (err: unknown) =>
+      isPassphraseError(err) &&
+      !passphraseChangingRef.current &&
+      latestPassphraseRef.current === passphrase,
+    [passphrase]
+  )
 
   useEffect(() => {
     setProfileActor(readActor())
@@ -277,12 +321,12 @@ export function SitacMap({
     setScrubTs(null)
     refresh().catch(err => {
       if (isPassphraseError(err)) {
-        onAccessDeniedRef.current?.()
+        if (isAccessLost(err)) onAccessDeniedRef.current?.()
         return
       }
-      setError(String(err))
+      showError(errorMessage(err))
     })
-  }, [locked, refresh])
+  }, [isAccessLost, locked, refresh, showError])
 
   useEffect(() => {
     if (locked || !eventsReady || urlStepAppliedRef.current) return
@@ -298,7 +342,7 @@ export function SitacMap({
       const id = window.setInterval(() => {
         if (lockedRef.current) return
         refresh().catch(err => {
-          if (isPassphraseError(err)) onAccessDeniedRef.current?.()
+          if (isAccessLost(err)) onAccessDeniedRef.current?.()
         })
       }, 4000)
       return () => window.clearInterval(id)
@@ -317,7 +361,7 @@ export function SitacMap({
     es.onerror = () => {
       if (stopped || lockedRef.current) return
       void refresh().catch(err => {
-        if (!isPassphraseError(err)) return
+        if (stopped || !isAccessLost(err)) return
         stopped = true
         es.close()
         onAccessDeniedRef.current?.()
@@ -327,7 +371,7 @@ export function SitacMap({
       stopped = true
       es.close()
     }
-  }, [incident.id, locked, passphrase, refresh])
+  }, [incident.id, isAccessLost, locked, passphrase, refresh])
 
   useEffect(() => {
     const el = containerRef.current
@@ -352,6 +396,13 @@ export function SitacMap({
         center: [view.lng, view.lat],
         zoom: view.zoom,
         maxZoom: 22,
+        attributionControl: { compact: false },
+        locale: {
+          'Map.Title': c.mapLabel,
+          'NavigationControl.ZoomIn': c.zoomIn,
+          'NavigationControl.ZoomOut': c.zoomOut,
+          'NavigationControl.ResetBearing': c.resetNorth,
+        },
         canvasContextAttributes: { preserveDrawingBuffer: true },
       })
       map = instance
@@ -372,7 +423,7 @@ export function SitacMap({
       instance.on('load', () => {
         void (async () => {
           instance.resize()
-          await addSitacSourcesAndLayers(instance)
+          await addSitacSourcesAndLayers(instance, primaryFontFamily())
           if (cancelled) return
           setMapReady(true)
         })()
@@ -387,7 +438,7 @@ export function SitacMap({
       setMapReady(false)
       if (containerRef.current) containerRef.current.innerHTML = ''
     }
-  }, [])
+  }, [c.mapLabel, c.resetNorth, c.zoomIn, c.zoomOut])
 
   useEffect(() => {
     const map = mapRef.current
@@ -416,6 +467,21 @@ export function SitacMap({
     if (!mapReady || !map || !map.getSource('sitac')) return
     ;(map.getSource('sitac') as GeoJSONSource).setData(displayGeoJson)
   }, [displayGeoJson, mapReady])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (mapReady && map) highlightMark(map, live ? selectedId : null)
+  }, [live, mapReady, selectedId])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!mapReady || !map) return
+    const applyTone = () => setMapTone(map, currentBasemapTone())
+    applyTone()
+    const observer = new MutationObserver(applyTone)
+    observer.observe(document.documentElement, { attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [mapReady])
 
   useEffect(() => {
     const map = mapRef.current
@@ -452,7 +518,7 @@ export function SitacMap({
       setError(null)
       const actor = await resolveActorLabel()
       if (!actor || lockedRef.current) {
-        if (!actor) setError(c.actorRequired)
+        if (!actor) showError(c.actorRequired)
         return null
       }
       const event = await appendEvent(
@@ -468,12 +534,12 @@ export function SitacMap({
       writeTimelineStepParam(null)
       return event
     },
-    [c.actorRequired, incident.id, passphrase, resolveActorLabel]
+    [c.actorRequired, incident.id, passphrase, resolveActorLabel, showError]
   )
 
   const commitGeometry = useCallback(
-    async (geometry: SitacGeometry, text?: string) => {
-      if (!symbol) return
+    async (geometry: SitacGeometry, text?: string): Promise<boolean> => {
+      if (!symbol) return false
       const featureId = crypto.randomUUID()
       const event = await pushEvent('upsert_feature', {
         featureId,
@@ -487,29 +553,50 @@ export function SitacMap({
           text ?? ''
         ),
       })
-      if (!event) return
+      if (!event) return false
       setDrawCoords([])
       setDrawMode('idle')
+      return true
     },
     [pushEvent, symbol]
   )
 
+  const saveErrorMessage = useCallback(
+    (err: unknown) => `${c.markNotSaved} ${errorMessage(err)}`,
+    [c.markNotSaved]
+  )
+
+  const canFinish =
+    symbol != null && canFinishDraw(symbol.geometry, drawCoords.length)
+
   const finishDraw = useCallback(async () => {
-    if (!symbol) return
-    if (symbol.geometry === 'polygon') {
-      if (drawCoords.length < 3) return
-      const ring = [...drawCoords, drawCoords[0]!]
-      await commitGeometry({ type: 'Polygon', coordinates: [ring] })
-      return
+    if (!symbol || !canFinish) return
+    const geometry: SitacGeometry =
+      symbol.geometry === 'polygon'
+        ? {
+            type: 'Polygon',
+            coordinates: [[...drawCoords, drawCoords[0]!]],
+          }
+        : { type: 'LineString', coordinates: drawCoords }
+    try {
+      await commitGeometry(geometry)
+    } catch (err) {
+      showError(saveErrorMessage(err))
     }
-    if (drawCoords.length < 2) return
-    await commitGeometry({ type: 'LineString', coordinates: drawCoords })
-  }, [commitGeometry, drawCoords, symbol])
+  }, [
+    canFinish,
+    commitGeometry,
+    drawCoords,
+    saveErrorMessage,
+    showError,
+    symbol,
+  ])
 
   const cancelTextEdit = useCallback(() => {
     if (textEditBusy) return
     setEditingText(false)
     setTextDraft('')
+    setTextError(null)
   }, [textEditBusy])
 
   const cancelDraw = useCallback(() => {
@@ -518,7 +605,16 @@ export function SitacMap({
     setPendingText(null)
     setEditingText(false)
     setTextDraft('')
+    setTextError(null)
+    lastTapRef.current = null
   }, [])
+
+  const undoLastPoint = useCallback(() => {
+    lastTapRef.current = null
+    const remaining = drawCoords.slice(0, -1)
+    setDrawCoords(remaining)
+    if (remaining.length === 0) setDrawMode('idle')
+  }, [drawCoords])
 
   const cancelMove = useCallback(() => {
     moveDraggingRef.current = false
@@ -549,24 +645,26 @@ export function SitacMap({
     setMenuOpen(false)
   }
 
-  useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menuOpen])
-
-  const confirmTextMark = () => {
-    if (!pendingText || !textDraft.trim()) return
-    const coords = pendingText.coordinates
-    setPendingText(null)
+  const confirmTextMark = async () => {
     const label = textDraft.trim()
-    setTextDraft('')
-    void commitGeometry({ type: 'Point', coordinates: coords }, label).catch(
-      err => setError(String(err))
-    )
+    if (!pendingText || !label) return
+    const retry = (message: string) => {
+      setError(null)
+      setTextError(message)
+      setPendingText(pendingText)
+    }
+    setPendingText(null)
+    setTextError(null)
+    try {
+      const saved = await commitGeometry(
+        { type: 'Point', coordinates: pendingText.coordinates },
+        label
+      )
+      if (saved) setTextDraft('')
+      else retry(c.actorRequired)
+    } catch (err) {
+      retry(saveErrorMessage(err))
+    }
   }
 
   const beginTextEdit = () => {
@@ -599,12 +697,20 @@ export function SitacMap({
     }
     const payload = textEditUpsertPayload(feature, textDraft)
     if (!payload) return
+    const retry = (message: string) => {
+      setError(null)
+      setTextError(message)
+      setEditingText(true)
+    }
     setTextEditBusy(true)
+    setEditingText(false)
+    setTextError(null)
     try {
       const event = await pushEvent('upsert_feature', payload)
-      if (!event) return
-      setEditingText(false)
-      setTextDraft('')
+      if (event) setTextDraft('')
+      else retry(c.actorRequired)
+    } catch (err) {
+      retry(saveErrorMessage(err))
     } finally {
       setTextEditBusy(false)
     }
@@ -613,26 +719,6 @@ export function SitacMap({
   useEffect(() => {
     const map = mapRef.current
     if (!mapReady || !map) return
-
-    const featureIdAt = (point: { x: number; y: number }): string | null => {
-      const layers = PICK_LAYERS.filter(id => map.getLayer(id))
-      if (layers.length === 0) return null
-      const pad = 16
-      const hits = map.queryRenderedFeatures(
-        [
-          [point.x - pad, point.y - pad],
-          [point.x + pad, point.y + pad],
-        ],
-        { layers: [...layers] }
-      )
-      const hit = hits[0]
-      if (!hit) return null
-      const fromProps = hit.properties?.id
-      if (fromProps != null && fromProps !== '') return String(fromProps)
-      const fromId = hit.id
-      if (fromId != null && fromId !== '') return String(fromId)
-      return null
-    }
 
     const onClick = (e: MapMouseEvent) => {
       if (
@@ -647,7 +733,7 @@ export function SitacMap({
       }
 
       if (selectMode || !symbol) {
-        setSelectedId(featureIdAt(e.point))
+        setSelectedId(featureIdsAt(map, e.point)[0] ?? null)
         return
       }
 
@@ -662,40 +748,29 @@ export function SitacMap({
 
       if (symbol.geometry === 'point') {
         void commitGeometry({ type: 'Point', coordinates: lngLat }).catch(err =>
-          setError(String(err))
+          showError(saveErrorMessage(err))
         )
         return
       }
 
+      const tap = { time: e.originalEvent.timeStamp, ...e.point }
+      const closesDrawing = isDoubleTap(lastTapRef.current, tap)
+      lastTapRef.current = tap
+      if (closesDrawing) {
+        void finishDraw()
+        return
+      }
       setDrawMode('drawing')
       setDrawCoords(prev => [...prev, lngLat])
     }
 
-    const onDblClick = (e: MapMouseEvent) => {
-      if (
-        locked ||
-        !live ||
-        selectMode ||
-        drawMode !== 'drawing' ||
-        pendingText ||
-        editingText
-      ) {
-        return
-      }
-      e.preventDefault()
-      void finishDraw().catch(err => setError(String(err)))
-    }
-
     map.on('click', onClick)
-    map.on('dblclick', onDblClick)
 
     return () => {
       map.off('click', onClick)
-      map.off('dblclick', onDblClick)
     }
   }, [
     commitGeometry,
-    drawMode,
     editingText,
     finishDraw,
     live,
@@ -703,9 +778,20 @@ export function SitacMap({
     mapReady,
     moveMode,
     pendingText,
+    saveErrorMessage,
     selectMode,
+    showError,
     symbol,
   ])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!mapReady || !map || selectMode) return
+    map.doubleClickZoom.disable()
+    return () => {
+      map.doubleClickZoom.enable()
+    }
+  }, [mapReady, selectMode])
 
   const deleteSelected = async () => {
     if (
@@ -722,11 +808,12 @@ export function SitacMap({
     }
     const featureId = selectedId
     setDeleteBusy(true)
+    setDeleteConfirmOpen(false)
     try {
       const event = await pushEvent('delete_feature', { featureId })
-      if (!event) return
-      setSelectedId(null)
-      setDeleteConfirmOpen(false)
+      if (event) setSelectedId(null)
+    } catch (err) {
+      showError(`${c.markNotDeleted} ${errorMessage(err)}`)
     } finally {
       setDeleteBusy(false)
     }
@@ -762,13 +849,13 @@ export function SitacMap({
       }
     } catch (err) {
       setMoveOverride(null)
-      setError(String(err))
+      showError(saveErrorMessage(err))
     } finally {
       moveBusyRef.current = false
       setMoveBusy(false)
       setMoveOverride(null)
     }
-  }, [cancelMove, pushEvent])
+  }, [cancelMove, pushEvent, saveErrorMessage, showError])
 
   useEffect(() => {
     if (moveMode && live && selectedId && selectMode) return
@@ -784,38 +871,12 @@ export function SitacMap({
     const map = mapRef.current
     if (!mapReady || !map) return
 
-    if (moveMode) {
-      map.dragPan.disable()
-      map.getCanvas().style.cursor = 'grab'
-    } else {
-      map.dragPan.enable()
-      map.getCanvas().style.cursor = ''
-      return
-    }
+    if (!moveMode) return
+    map.getCanvas().style.cursor = 'grab'
 
-    const featureIdAt = (point: { x: number; y: number }): string | null => {
-      const layers = PICK_LAYERS.filter(id => map.getLayer(id))
-      if (layers.length === 0) return null
-      const pad = 16
-      const hits = map.queryRenderedFeatures(
-        [
-          [point.x - pad, point.y - pad],
-          [point.x + pad, point.y + pad],
-        ],
-        { layers: [...layers] }
-      )
-      const hit = hits[0]
-      if (!hit) return null
-      const fromProps = hit.properties?.id
-      if (fromProps != null && fromProps !== '') return String(fromProps)
-      const fromId = hit.id
-      if (fromId != null && fromId !== '') return String(fromId)
-      return null
-    }
-
-    const onMouseDown = (e: MapMouseEvent) => {
+    const startDrag = (e: MapMouseEvent | MapTouchEvent) => {
       if (!selectedId || moveBusyRef.current) return
-      if (featureIdAt(e.point) !== selectedId) return
+      if (!featureIdsAt(map, e.point).includes(selectedId)) return
       e.preventDefault()
       moveDraggingRef.current = true
       moveDragBaseRef.current = moveDeltaRef.current ?? [0, 0]
@@ -823,7 +884,7 @@ export function SitacMap({
       map.getCanvas().style.cursor = 'grabbing'
     }
 
-    const onMouseMove = (e: MapMouseEvent) => {
+    const drag = (e: MapMouseEvent | MapTouchEvent) => {
       if (!moveDraggingRef.current || !moveOriginRef.current) return
       const [originLng, originLat] = moveOriginRef.current
       const [baseLng, baseLat] = moveDragBaseRef.current
@@ -840,17 +901,29 @@ export function SitacMap({
       map.getCanvas().style.cursor = 'grab'
     }
 
-    map.on('mousedown', onMouseDown)
-    map.on('mousemove', onMouseMove)
+    const startTouchDrag = (e: MapTouchEvent) => {
+      if (e.points.length > 1) endDrag()
+      else startDrag(e)
+    }
+
+    map.on('mousedown', startDrag)
+    map.on('mousemove', drag)
     map.on('mouseup', endDrag)
+    map.on('touchstart', startTouchDrag)
+    map.on('touchmove', drag)
+    map.on('touchend', endDrag)
+    map.on('touchcancel', endDrag)
     window.addEventListener('mouseup', endDrag)
 
     return () => {
-      map.off('mousedown', onMouseDown)
-      map.off('mousemove', onMouseMove)
+      map.off('mousedown', startDrag)
+      map.off('mousemove', drag)
       map.off('mouseup', endDrag)
+      map.off('touchstart', startTouchDrag)
+      map.off('touchmove', drag)
+      map.off('touchend', endDrag)
+      map.off('touchcancel', endDrag)
       window.removeEventListener('mouseup', endDrag)
-      map.dragPan.enable()
       map.getCanvas().style.cursor = ''
     }
   }, [mapReady, moveMode, selectedId])
@@ -873,6 +946,8 @@ export function SitacMap({
     if (!map || exportBusy) return
     setExportBusy(true)
     try {
+      setHighlightVisible(map, false)
+      setMapTone(map, 'light')
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const timeout = window.setTimeout(() => {
           reject(new Error('PNG export timed out'))
@@ -898,10 +973,12 @@ export function SitacMap({
       a.href = dataUrl
       a.download = `sitac-${incident.id}.png`
       a.click()
-      setExportOpen(false)
     } catch (err) {
-      setError(String(err))
+      showError(errorMessage(err))
     } finally {
+      setHighlightVisible(map, true)
+      setMapTone(map, currentBasemapTone())
+      setExportOpen(false)
       setExportBusy(false)
     }
   }
@@ -909,7 +986,12 @@ export function SitacMap({
   const copyLink = async () => {
     const step = live || markEvents.length === 0 ? null : scrubIndex + 1
     const url = roomUrlWithTimelineStep(window.location.href, step)
-    await navigator.clipboard.writeText(url)
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      showError(c.copyFailed)
+      return
+    }
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1500)
   }
@@ -984,17 +1066,33 @@ export function SitacMap({
     setTextDraft('')
   }, [tool, selectedId, drawMode, moveMode])
 
+  const dialogOpen =
+    locked ||
+    settingsOpen ||
+    actorOpen ||
+    aboutOpen ||
+    exportOpen ||
+    markInfoOpen ||
+    deleteConfirmOpen ||
+    editingText ||
+    pendingText != null
+
   useEffect(() => {
-    if (!moveMode) return
+    if (dialogOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') cancelMove()
+      if (e.key !== 'Escape') return
+      if (menuOpen) setMenuOpen(false)
+      else if (moveMode) cancelMove()
+      else if (drawing) cancelDraw()
+      else setSelectedId(null)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [cancelMove, moveMode])
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [cancelDraw, cancelMove, dialogOpen, drawing, menuOpen, moveMode])
 
   const showMarkControls =
     !locked &&
+    live &&
     (markInfo != null ||
       drawing ||
       moveMode ||
@@ -1031,17 +1129,7 @@ export function SitacMap({
             className="flex min-w-0 flex-1 items-center gap-2 no-underline transition-opacity hover:opacity-70"
             aria-label={c.homeAria}
           >
-            <Image
-              src="/aib-assets/logo.png"
-              alt=""
-              width={350}
-              height={180}
-              className="h-4.5 w-auto brightness-0 sm:h-5 dark:brightness-100"
-              priority
-            />
-            <span className="text-[18px] font-bold tracking-[-0.4px] text-aib-fg sm:text-[20px] dark:text-aib-fg-inverse">
-              SITAC
-            </span>
+            <BrandTitle size="sidebar" />
           </Link>
           <Button
             type="button"
@@ -1073,11 +1161,6 @@ export function SitacMap({
               </span>
             ) : null}
           </div>
-          {error ? (
-            <p className="text-[13px] text-aib-brand">
-              {c.error}: {error}
-            </p>
-          ) : null}
         </section>
 
         <div className="min-h-0 flex-1 overflow-hidden p-3">
@@ -1089,7 +1172,7 @@ export function SitacMap({
               <button
                 type="button"
                 aria-pressed={selectMode}
-                disabled={locked}
+                disabled={locked || !live}
                 onClick={selectSelectTool}
                 className={cn(
                   'aib-tool-btn w-full',
@@ -1106,7 +1189,7 @@ export function SitacMap({
                   key={s.id}
                   symbol={s}
                   active={tool === s.id}
-                  disabled={locked}
+                  disabled={locked || !live}
                   onSelect={selectSymbolTool}
                 />
               ))}
@@ -1117,7 +1200,7 @@ export function SitacMap({
                   key={s.id}
                   symbol={s}
                   active={tool === s.id}
-                  disabled={locked}
+                  disabled={locked || !live}
                   onSelect={selectSymbolTool}
                 />
               ))}
@@ -1126,11 +1209,11 @@ export function SitacMap({
         </div>
 
         <div className="flex shrink-0 flex-col">
-          <div className="flex flex-col gap-0.5 border-t border-aib-border p-3 dark:border-aib-border-dark">
+          <div className="grid grid-cols-2 gap-0.5 border-t border-aib-border p-3 dark:border-aib-border-dark">
             <Button
               variant="quiet"
               size="sm"
-              className="w-full gap-2.5"
+              className="w-full gap-2 px-2"
               disabled={locked || !live}
               onClick={() => setSettingsOpen(true)}
             >
@@ -1140,7 +1223,7 @@ export function SitacMap({
             <Button
               variant="quiet"
               size="sm"
-              className="w-full gap-2.5"
+              className="w-full gap-2 px-2"
               onClick={() => void copyLink()}
             >
               <AppIcon name="link" size={16} />
@@ -1149,7 +1232,7 @@ export function SitacMap({
             <Button
               variant="quiet"
               size="sm"
-              className="w-full gap-2.5"
+              className="w-full gap-2 px-2"
               disabled={locked}
               onClick={() => setExportOpen(true)}
             >
@@ -1159,7 +1242,7 @@ export function SitacMap({
             <Button
               variant="quiet"
               size="sm"
-              className="w-full gap-2.5"
+              className="w-full gap-2 px-2"
               onClick={() => setAboutOpen(true)}
             >
               <AppIcon name="help" size={16} />
@@ -1196,7 +1279,7 @@ export function SitacMap({
             variant="secondary"
             size="sm"
             className={cn(
-              'absolute top-[max(0.75rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 size-10 rounded-aib p-0 shadow-lg md:hidden [&_svg]:size-5',
+              'absolute top-[max(0.75rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] z-20 size-11 rounded-aib p-0 shadow-lg md:hidden [&_svg]:size-5',
               menuOpen && 'hidden'
             )}
             aria-label={c.menuOpen}
@@ -1207,13 +1290,13 @@ export function SitacMap({
             <AppIcon name="menu" size={20} />
           </Button>
 
-          <div className="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] left-[max(3.5rem,calc(env(safe-area-inset-left)+3.25rem))] z-10 flex flex-col items-center gap-1.5 md:left-[max(0.75rem,env(safe-area-inset-left))]">
+          <div className="@container pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] left-[calc(max(0.75rem,env(safe-area-inset-left))+3.25rem)] z-10 flex flex-col items-center gap-1.5 md:inset-x-16">
             <div
-              className="pointer-events-auto flex w-full max-w-xl min-w-0 flex-col gap-1.5 overflow-hidden rounded-aib border border-aib-border bg-aib-surface px-2.5 py-1.5 shadow-lg sm:flex-row sm:items-center sm:gap-2 dark:border-aib-border-dark dark:bg-aib-surface-dark"
+              className="pointer-events-auto flex w-full max-w-3xl min-w-0 flex-col gap-1 overflow-hidden rounded-aib border border-aib-border bg-aib-surface px-2.5 py-1.5 shadow-lg @min-[40rem]:flex-row @min-[40rem]:items-center @min-[40rem]:gap-2 dark:border-aib-border-dark dark:bg-aib-surface-dark"
               role="region"
               aria-label={c.timeline}
             >
-              <div className="flex min-w-0 items-center gap-1.5">
+              <div className="flex min-w-0 items-center">
                 <button
                   type="button"
                   disabled={
@@ -1221,7 +1304,7 @@ export function SitacMap({
                   }
                   aria-label={c.firstStep}
                   onClick={() => goToMarkStep(0)}
-                  className="aib-quiet-btn flex h-8 w-6 shrink-0 items-center justify-center !px-0"
+                  className="aib-step-btn"
                 >
                   <AppIcon name="chevronsLeft" size={16} />
                 </button>
@@ -1232,12 +1315,12 @@ export function SitacMap({
                   }
                   aria-label={c.prevStep}
                   onClick={() => goToMarkStep(scrubIndex - 1)}
-                  className="aib-quiet-btn flex h-8 w-6 shrink-0 items-center justify-center !px-0"
+                  className="aib-step-btn"
                 >
                   <AppIcon name="chevronLeft" size={16} />
                 </button>
                 <Slider
-                  className="min-w-0 flex-1 sm:w-40 sm:flex-none md:w-48"
+                  className="mx-2 min-w-0 flex-1 @min-[40rem]:w-44 @min-[40rem]:flex-none"
                   min={0}
                   max={Math.max(markEvents.length - 1, 1)}
                   value={[scrubIndex]}
@@ -1256,7 +1339,7 @@ export function SitacMap({
                   }
                   aria-label={c.nextStep}
                   onClick={() => goToMarkStep(scrubIndex + 1)}
-                  className="aib-quiet-btn flex h-8 w-6 shrink-0 items-center justify-center !px-0"
+                  className="aib-step-btn"
                 >
                   <AppIcon name="chevronRight" size={16} />
                 </button>
@@ -1269,19 +1352,13 @@ export function SitacMap({
                   }
                   aria-label={c.lastStep}
                   onClick={() => goToMarkStep(markEvents.length - 1)}
-                  className="aib-quiet-btn flex h-8 w-6 shrink-0 items-center justify-center !px-0"
+                  className="aib-step-btn"
                 >
                   <AppIcon name="chevronsRight" size={16} />
                 </button>
-                <p className="w-10 shrink-0 text-right text-[12px] text-aib-muted tabular-nums dark:text-aib-muted-dark">
-                  {formatStepOf(
-                    markEvents.length === 0 ? 0 : scrubIndex + 1,
-                    markEvents.length
-                  )}
-                </p>
               </div>
               <div
-                className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden border-t border-aib-border pt-1.5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-2.5 dark:border-aib-border-dark"
+                className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden border-t border-aib-border py-1 @min-[40rem]:border-t-0 @min-[40rem]:border-l @min-[40rem]:py-0 @min-[40rem]:pl-2.5 dark:border-aib-border-dark"
                 role="status"
               >
                 {currentMarkSummary ? (
@@ -1302,35 +1379,72 @@ export function SitacMap({
                     )}
                     <TimelineMarkText
                       label={currentMarkSummary.label}
-                      meta={`${
-                        currentMarkSummary.action === 'add'
-                          ? c.timelineAdded
-                          : c.timelineRemoved
-                      }${
-                        currentMarkSummary.actorLabel
-                          ? ` · ${currentMarkSummary.actorLabel}`
-                          : ''
-                      } · ${formatTs(currentMarkSummary.ts)}`}
+                      time={formatTs(currentMarkSummary.ts)}
+                      action={ACTION_LABELS[currentMarkSummary.action]}
+                      actor={currentMarkSummary.actorLabel}
                     />
                   </>
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-[12px] text-aib-muted dark:text-aib-muted-dark">
-                    {c.noEvents}
+                  <span className="min-w-0 flex-1 text-[12px] leading-tight text-aib-muted dark:text-aib-muted-dark">
+                    {eventsReady || locked ? c.noEvents : c.loading}
                   </span>
                 )}
+                <p className="shrink-0 text-right font-mono text-[12px] text-aib-muted tabular-nums dark:text-aib-muted-dark">
+                  {formatStepOf(
+                    markEvents.length === 0 ? 0 : scrubIndex + 1,
+                    markEvents.length
+                  )}
+                </p>
               </div>
             </div>
-            <p className="-ml-11 max-w-full self-start rounded-aib-sm border border-aib-border bg-aib-surface px-2.5 py-1 text-center text-[12px] leading-snug font-semibold text-aib-fg shadow-lg md:ml-0 md:self-center dark:border-aib-border-dark dark:bg-aib-surface-dark dark:text-aib-fg-inverse">
+            <p className="-ml-13 max-w-full self-start rounded-aib-sm border border-aib-border bg-aib-surface px-2.5 py-1 text-center text-[12px] leading-snug font-semibold text-aib-fg shadow-lg md:ml-0 md:self-center dark:border-aib-border-dark dark:bg-aib-surface-dark dark:text-aib-fg-inverse">
               {c.testNoticeShort}
             </p>
+            {error ? (
+              <div
+                className="pointer-events-auto -ml-13 flex max-w-full items-center gap-1 self-start rounded-aib-sm border border-aib-brand bg-aib-surface py-1 pr-1 pl-3 shadow-lg md:ml-0 md:max-w-full md:self-center dark:bg-aib-surface-dark"
+                role="alert"
+              >
+                <p className="min-w-0 text-[13px] leading-snug font-medium">
+                  {error}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  aria-label={c.errorClose}
+                  onClick={() => setError(null)}
+                >
+                  <AppIcon name="close" size={16} />
+                </Button>
+              </div>
+            ) : null}
           </div>
+
+          {!live && !locked ? (
+            <div
+              className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
+              style={{ bottom: FLOATING_BAR_BOTTOM }}
+            >
+              <div
+                className="pointer-events-auto flex max-w-full items-center gap-3 rounded-aib border border-aib-border bg-aib-surface py-1.5 pr-2 pl-4 shadow-lg dark:border-aib-border-dark dark:bg-aib-surface-dark"
+                role="status"
+              >
+                <p className="text-[13px] font-semibold">{c.viewingPast}</p>
+                <Button
+                  size="sm"
+                  onClick={() => goToMarkStep(markEvents.length - 1)}
+                >
+                  {c.backToNow}
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
           {showMarkControls ? (
             <div
               className="pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3"
-              style={{
-                bottom: 'max(1rem, env(safe-area-inset-bottom))',
-              }}
+              style={{ bottom: FLOATING_BAR_BOTTOM }}
             >
               <div
                 className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-aib border border-aib-border bg-aib-surface px-2.5 py-1.5 shadow-lg dark:border-aib-border-dark dark:bg-aib-surface-dark"
@@ -1362,7 +1476,7 @@ export function SitacMap({
                       aria-label={c.markInfoOpen}
                       aria-expanded={markInfoOpen}
                       onClick={() => setMarkInfoOpen(true)}
-                      className="size-8 [&_svg]:size-4"
+                      className="size-9 [&_svg]:size-4"
                     >
                       <AppIcon name="info" size={16} />
                     </IconButton>
@@ -1372,12 +1486,19 @@ export function SitacMap({
                   <>
                     <Button
                       size="sm"
-                      onClick={() =>
-                        void finishDraw().catch(err => setError(String(err)))
-                      }
+                      disabled={!canFinish}
+                      onClick={() => void finishDraw()}
                     >
                       {c.finishDraw}
                     </Button>
+                    <IconButton
+                      aria-label={c.undoPoint}
+                      title={c.undoPoint}
+                      onClick={undoLastPoint}
+                      className="size-9 rounded-aib-sm [&_svg]:size-4"
+                    >
+                      <AppIcon name="undo" size={16} />
+                    </IconButton>
                     <Button variant="secondary" size="sm" onClick={cancelDraw}>
                       {c.cancelDraw}
                     </Button>
@@ -1435,7 +1556,7 @@ export function SitacMap({
                           locked,
                           live,
                           selectedId,
-                          deleteBusy: false,
+                          deleteBusy,
                           moveMode,
                         })
                       }
@@ -1485,26 +1606,18 @@ export function SitacMap({
               ? selectedFeature.properties.label?.trim() || selectedSymbol.label
               : undefined
           }
-          busy={deleteBusy}
-          onCancel={() => {
-            if (!deleteBusy) setDeleteConfirmOpen(false)
-          }}
-          onConfirm={() =>
-            void deleteSelected().catch(err => setError(String(err)))
-          }
+          onCancel={() => setDeleteConfirmOpen(false)}
+          onConfirm={() => void deleteSelected()}
         />
         <TextMarkDialog
           open={pendingText != null || editingText}
           value={textDraft}
           confirmLabel={editingText ? c.textDialogSave : c.textDialogConfirm}
+          error={textError}
           onChange={setTextDraft}
-          onConfirm={() => {
-            if (editingText) {
-              void confirmTextEdit().catch(err => setError(String(err)))
-              return
-            }
-            confirmTextMark()
-          }}
+          onConfirm={() =>
+            void (editingText ? confirmTextEdit() : confirmTextMark())
+          }
           onCancel={editingText ? cancelTextEdit : cancelDraw}
         />
         <RoomSettingsDialog
@@ -1513,7 +1626,13 @@ export function SitacMap({
           passphrase={passphrase}
           onClose={() => setSettingsOpen(false)}
           onIncidentChange={onIncidentChange}
-          onPassphraseChange={onPassphraseChange}
+          onPassphraseChanging={changing => {
+            passphraseChangingRef.current = changing
+          }}
+          onPassphraseChange={next => {
+            latestPassphraseRef.current = next
+            onPassphraseChange?.(next)
+          }}
         />
         <ActorDialog
           open={actorOpen}
@@ -1553,44 +1672,59 @@ export function SitacMap({
   )
 }
 
-function TimelineMarkText({ label, meta }: { label: string; meta: string }) {
+function TimelineMarkText({
+  label,
+  time,
+  action,
+  actor,
+}: {
+  label: string
+  time: string
+  action: string
+  actor: string | null
+}) {
   const labelRef = useRef<HTMLSpanElement>(null)
-  const metaRef = useRef<HTMLSpanElement>(null)
+  const actorRef = useRef<HTMLSpanElement>(null)
   const [tip, setTip] = useState<string | undefined>()
-  const full = `${label} · ${meta}`
+  const full = [label, action, time, actor].filter(Boolean).join(' · ')
 
   useEffect(() => {
     const labelEl = labelRef.current
-    const metaEl = metaRef.current
-    if (!labelEl || !metaEl) return
+    const actorEl = actorRef.current
+    if (!labelEl || !actorEl) return
 
     const update = () => {
       const cut =
         labelEl.scrollWidth > labelEl.clientWidth + 0.5 ||
-        metaEl.scrollWidth > metaEl.clientWidth + 0.5
+        actorEl.scrollWidth > actorEl.clientWidth + 0.5
       setTip(cut ? full : undefined)
     }
 
     update()
     const observer = new ResizeObserver(update)
     observer.observe(labelEl)
-    observer.observe(metaEl)
+    observer.observe(actorEl)
     return () => observer.disconnect()
   }, [full])
 
   return (
     <span className="min-w-0 flex-1 overflow-hidden leading-tight" title={tip}>
-      <span
-        ref={labelRef}
-        className="block truncate text-[12px] font-semibold text-aib-fg dark:text-aib-fg-inverse"
-      >
-        {label}
+      <span className="flex gap-1.5 text-[12px]">
+        <span
+          ref={labelRef}
+          className="min-w-0 truncate font-semibold text-aib-fg dark:text-aib-fg-inverse"
+        >
+          {label}
+        </span>
+        <span className="shrink-0 text-aib-muted dark:text-aib-muted-dark">
+          {action}
+        </span>
       </span>
-      <span
-        ref={metaRef}
-        className="block truncate text-[11px] text-aib-muted dark:text-aib-muted-dark"
-      >
-        {meta}
+      <span className="flex gap-1.5 text-[11px] text-aib-muted dark:text-aib-muted-dark">
+        <time className="shrink-0 font-mono tracking-tight">{time}</time>
+        <span ref={actorRef} className="min-w-0 truncate">
+          {actor}
+        </span>
       </span>
     </span>
   )
@@ -1625,16 +1759,6 @@ function SymbolToolButton({
         active={active}
       />
       <span className="min-w-0 flex-1 truncate">{symbol.label}</span>
-      <span
-        className={cn(
-          'shrink-0 text-[11px] font-medium tracking-wide uppercase opacity-70',
-          active
-            ? 'text-aib-muted-dark dark:text-aib-muted'
-            : 'text-aib-muted dark:text-aib-muted-dark'
-        )}
-      >
-        {geometryKindLabel(symbol.geometry)}
-      </span>
     </button>
   )
 }

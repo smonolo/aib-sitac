@@ -1,5 +1,6 @@
 import { DEFAULT_CENTER } from '@aib-sitac/core'
 import { ApiError } from './api'
+import { copy } from './i18n'
 import {
   classifyUnlockError,
   lockedIncidentStub,
@@ -45,11 +46,11 @@ describe('classifyUnlockError', () => {
   test('maps other errors to message', () => {
     expect(classifyUnlockError(new Error('boom'))).toEqual({
       kind: 'other',
-      message: 'Error: boom',
+      message: copy.errorGeneric,
     })
     expect(classifyUnlockError(new ApiError('down', 500))).toEqual({
       kind: 'other',
-      message: 'ApiError: down',
+      message: copy.errorGeneric,
     })
   })
 })
@@ -138,7 +139,7 @@ describe('resolveRoomGate', () => {
         storedPassphrase: 'segreto',
         loadIncident,
       })
-    ).resolves.toEqual({ status: 'error', message: 'Error: offline' })
+    ).resolves.toEqual({ status: 'error', message: copy.errorGeneric })
   })
 
   test('open room load failure returns error', async () => {
@@ -149,6 +150,6 @@ describe('resolveRoomGate', () => {
         storedPassphrase: null,
         loadIncident,
       })
-    ).resolves.toEqual({ status: 'error', message: 'Error: gone' })
+    ).resolves.toEqual({ status: 'error', message: copy.errorGeneric })
   })
 })

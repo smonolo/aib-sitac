@@ -1,4 +1,5 @@
 import { type ReactElement, type ReactNode } from 'react'
+import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { SymbolId } from '@aib-sitac/core'
 import { markGlyphColor } from '@/lib/mark-icon-color'
 import { solarIconChildren } from '@/lib/solar-icon'
@@ -99,6 +100,33 @@ export async function loadSymbolIcon(
   if (map.hasImage(imageId)) return
   const image = await decodeSvgDataUrl(symbolIconDataUrl(id, color))
   map.addImage(imageId, image, { pixelRatio: 2 })
+}
+
+export const SELECTION_IMAGE_ID = 'sitac-selection'
+
+const SELECTION_SIZE = 82
+
+export function loadSelectionIcon(map: MapLibreMap): void {
+  if (map.hasImage(SELECTION_IMAGE_ID)) return
+  const canvas = document.createElement('canvas')
+  canvas.width = SELECTION_SIZE
+  canvas.height = SELECTION_SIZE
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const fillRounded = (inset: number, radius: number, color: string) => {
+    const side = SELECTION_SIZE - inset * 2
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.roundRect(inset, inset, side, side, radius)
+    ctx.fill()
+  }
+  fillRounded(0, 21, '#171717')
+  fillRounded(3, 18, '#ffffff')
+  map.addImage(
+    SELECTION_IMAGE_ID,
+    ctx.getImageData(0, 0, SELECTION_SIZE, SELECTION_SIZE),
+    { pixelRatio: 2 }
+  )
 }
 
 export async function loadArrowHeadIcon(map: {

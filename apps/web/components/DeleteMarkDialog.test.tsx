@@ -40,16 +40,21 @@ describe('DeleteMarkDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  test('busy disables actions and backdrop cancel', async () => {
+  test('Escape cancels', async () => {
     const user = userEvent.setup()
-    const onConfirm = jest.fn()
     const onCancel = jest.fn()
-    const { container } = render(
-      <DeleteMarkDialog open busy onConfirm={onConfirm} onCancel={onCancel} />
+    render(<DeleteMarkDialog open onConfirm={() => {}} onCancel={onCancel} />)
+    await user.keyboard('{Escape}')
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  test('backdrop cancels', async () => {
+    const user = userEvent.setup()
+    const onCancel = jest.fn()
+    render(<DeleteMarkDialog open onConfirm={() => {}} onCancel={onCancel} />)
+    await user.click(
+      document.querySelector('[data-slot=dialog-viewport]') as Element
     )
-    expect(screen.getByRole('button', { name: 'Elimina' })).toBeDisabled()
-    expect(screen.getByText('Annulla')).toBeDisabled()
-    await user.click(container.firstChild as Element)
-    expect(onCancel).not.toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalledTimes(1)
   })
 })

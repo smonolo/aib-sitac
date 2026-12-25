@@ -34,15 +34,25 @@ describe('MarkInfoDialog', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Tocca Modifica.')
   })
 
-  test('close button and backdrop call onClose', async () => {
+  test('close button calls onClose', async () => {
     const user = userEvent.setup()
     const onClose = jest.fn()
-    const { container } = render(
+    render(
       <MarkInfoDialog open title="X" purpose="p" howTo="h" onClose={onClose} />
     )
     await user.click(screen.getByRole('button', { name: 'Chiudi' }))
     expect(onClose).toHaveBeenCalledTimes(1)
-    await user.click(container.firstChild as Element)
-    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  test('backdrop calls onClose', async () => {
+    const user = userEvent.setup()
+    const onClose = jest.fn()
+    render(
+      <MarkInfoDialog open title="X" purpose="p" howTo="h" onClose={onClose} />
+    )
+    await user.click(
+      document.querySelector('[data-slot=dialog-viewport]') as Element
+    )
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

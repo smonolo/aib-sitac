@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist } from 'next/font/google'
+import { Geist, Geist_Mono } from 'next/font/google'
 import { cn } from '@/lib/utils'
 import { themeBootScript } from '@/lib/theme'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-geist-mono',
+})
 
 export const metadata: Metadata = {
   title: 'AIB SITAC',
@@ -40,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="it"
-      className={cn('h-full font-sans', geist.variable)}
+      className={cn('h-full font-sans', geist.variable, geistMono.variable)}
       suppressHydrationWarning
     >
       <head>

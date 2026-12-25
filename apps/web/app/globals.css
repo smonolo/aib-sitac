@@ -7,6 +7,7 @@
 @theme inline {
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
 
   --color-aib-canvas: #f5f5f5;
   --color-aib-canvas-inverse: #111111;
@@ -27,12 +28,12 @@
   --color-aib-track-active: #404040;
   --color-aib-track-idle: #525252;
   --color-aib-track-idle-dark: #d4d4d4;
-  --color-aib-placeholder: #a3a3a3;
-  --color-aib-placeholder-dark: #737373;
+  --color-aib-placeholder: #737373;
+  --color-aib-placeholder-dark: #a3a3a3;
+  --color-aib-field: #8a8a8a;
+  --color-aib-field-dark: #737373;
   --color-aib-selection: #525252;
   --color-aib-selection-dark: #a3a3a3;
-  --color-aib-warn: #fff7ed;
-  --color-aib-warn-dark: #1f1814;
   --color-aib-brand: #af2525;
 
   --radius-aib-sm: 0.75rem;
@@ -118,6 +119,9 @@
   * {
     @apply border-border outline-ring/50;
   }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-aib-fg dark:outline-aib-fg-inverse;
+  }
   html,
   body {
     height: 100%;
@@ -148,11 +152,15 @@
   }
 
   .aib-quiet-btn {
-    @apply min-h-9 cursor-pointer rounded-aib-sm px-2.5 text-[13px] font-medium text-aib-track-idle transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark;
+    @apply min-h-9 cursor-pointer rounded-aib-sm px-2.5 text-[13px] font-medium text-aib-track-idle transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark pointer-coarse:min-h-11;
+  }
+
+  .aib-step-btn {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-aib-sm text-aib-track-idle transition-opacity hover:opacity-70 disabled:pointer-events-none disabled:opacity-40 dark:text-aib-track-idle-dark pointer-coarse:h-11 min-[380px]:pointer-coarse:w-11;
   }
 
   .aib-tool-btn {
-    @apply flex min-h-9 cursor-pointer items-center gap-2 rounded-aib-sm px-2.5 text-left text-[13px] font-medium transition-opacity disabled:pointer-events-none disabled:opacity-40;
+    @apply flex min-h-9 cursor-pointer items-center gap-2 rounded-aib-sm px-2.5 text-left text-[13px] font-medium transition-opacity disabled:pointer-events-none disabled:opacity-40 pointer-coarse:min-h-11;
   }
 
   .aib-tool-btn-idle {
@@ -163,25 +171,29 @@
     @apply bg-aib-fg text-aib-fg-inverse dark:bg-aib-fg-inverse dark:text-aib-fg;
   }
 
-  .aib-list {
-    @apply divide-y divide-aib-border overflow-hidden rounded-aib bg-aib-surface dark:divide-aib-border-dark dark:bg-aib-surface-dark;
+  .aib-list-row {
+    @apply flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-opacity hover:opacity-70 focus-visible:-outline-offset-2;
   }
 
-  .aib-list-row {
-    @apply flex min-h-[52px] w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-left transition-opacity hover:opacity-70;
+  .aib-error {
+    @apply border-l-2 border-aib-brand pl-2.5 text-[13px] leading-snug font-medium text-aib-fg dark:text-aib-fg-inverse;
   }
 
   .aib-dialog-backdrop {
-    @apply fixed inset-0 z-40 flex items-end justify-center bg-aib-fg/40 p-3 sm:items-center sm:p-4 dark:bg-aib-canvas-inverse/70;
+    @apply fixed inset-0 z-50 bg-aib-fg/40 dark:bg-aib-canvas-inverse/70;
+  }
+
+  .aib-dialog-viewport {
+    @apply fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-4;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
   .aib-dialog-panel {
-    @apply flex max-h-[min(90dvh,40rem)] w-full max-w-sm flex-col gap-5 overflow-y-auto rounded-aib bg-aib-surface p-5 text-aib-fg shadow-lg sm:p-6 dark:bg-aib-surface-dark dark:text-aib-fg-inverse;
+    @apply flex max-h-[min(90dvh,40rem)] w-full max-w-sm flex-col gap-5 overflow-y-auto rounded-aib bg-aib-surface p-5 text-aib-fg shadow-lg outline-none sm:p-6 dark:bg-aib-surface-dark dark:text-aib-fg-inverse;
   }
 
   .aib-dialog-title {
-    @apply min-w-0 flex-1 text-[15px] font-semibold text-aib-fg dark:text-aib-fg-inverse;
+    @apply truncate text-[15px] font-semibold text-aib-fg dark:text-aib-fg-inverse;
   }
 }
 
@@ -195,13 +207,62 @@
   max-width: none !important;
 }
 
-.maplibregl-ctrl-attrib a {
+.maplibregl-map .maplibregl-canvas:focus-visible {
+  outline-offset: -2px;
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--card-foreground);
+  font-family: inherit;
+  font-size: 0.625rem;
+  line-height: 0.875rem;
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib a {
   color: inherit;
 }
 
+.maplibregl-map .maplibregl-ctrl-group {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-aib-sm);
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+}
+
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.maplibregl-map .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+
+.maplibregl-map .maplibregl-ctrl-group button:focus-visible {
+  box-shadow: none;
+  outline-offset: -2px;
+}
+
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+@media (pointer: coarse) {
+  .maplibregl-map .maplibregl-ctrl-group button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 .maplibregl-ctrl-top-right {
-  top: max(0.5rem, env(safe-area-inset-top));
-  right: max(0.5rem, env(safe-area-inset-right));
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
 }
 
 .maplibregl-ctrl-bottom-right {
@@ -211,12 +272,6 @@
 
 @media (max-width: 767px) {
   .maplibregl-ctrl-top-right {
-    top: max(4.25rem, calc(env(safe-area-inset-top) + 3.5rem));
-  }
-}
-
-@media (max-width: 639px) {
-  .maplibregl-ctrl-top-right {
-    top: calc(max(0.75rem, env(safe-area-inset-top)) + 6.125rem);
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 7rem);
   }
 }

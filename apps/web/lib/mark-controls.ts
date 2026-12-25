@@ -1,4 +1,4 @@
-import type { SitacFeature, SitacGeometry } from '@aib-sitac/core'
+import type { GeometryKind, SitacFeature, SitacGeometry } from '@aib-sitac/core'
 import { applyTextMarkLabel, isTextMark, readTextMarkLabel } from './text-mark'
 
 export function canMutateMarks(opts: {
@@ -109,4 +109,22 @@ export function textEditUpsertPayload(
     geometry: feature.geometry,
     properties: applyTextMarkLabel(feature.properties, label),
   }
+}
+
+export function canFinishDraw(kind: GeometryKind, pointCount: number): boolean {
+  return pointCount >= (kind === 'polygon' ? 3 : 2)
+}
+
+type Tap = { time: number; x: number; y: number }
+
+const DOUBLE_TAP_MS = 350
+const DOUBLE_TAP_DISTANCE = 24
+
+export function isDoubleTap(previous: Tap | null, current: Tap): boolean {
+  return (
+    previous != null &&
+    current.time - previous.time <= DOUBLE_TAP_MS &&
+    Math.hypot(current.x - previous.x, current.y - previous.y) <=
+      DOUBLE_TAP_DISTANCE
+  )
 }

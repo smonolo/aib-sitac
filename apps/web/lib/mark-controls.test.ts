@@ -1,5 +1,7 @@
 import type { SitacFeature } from '@aib-sitac/core'
 import {
+  canFinishDraw,
+  isDoubleTap,
   canBeginMove,
   canBeginTextEdit,
   canConfirmTextEdit,
@@ -280,5 +282,25 @@ describe('text edit payload helpers', () => {
     })
     expect(textEditUpsertPayload(textFeature, '   ')).toBe(null)
     expect(textEditUpsertPayload(pointFeature, 'x')).toBe(null)
+  })
+})
+
+describe('canFinishDraw', () => {
+  test('needs two points for lines and three for shapes', () => {
+    expect(canFinishDraw('arrow', 1)).toBe(false)
+    expect(canFinishDraw('arrow', 2)).toBe(true)
+    expect(canFinishDraw('polygon', 2)).toBe(false)
+    expect(canFinishDraw('polygon', 3)).toBe(true)
+  })
+})
+
+describe('isDoubleTap', () => {
+  const first = { time: 1000, x: 100, y: 100 }
+
+  test('needs a second tap that is both quick and close', () => {
+    expect(isDoubleTap(null, first)).toBe(false)
+    expect(isDoubleTap(first, { time: 1200, x: 108, y: 104 })).toBe(true)
+    expect(isDoubleTap(first, { time: 1600, x: 100, y: 100 })).toBe(false)
+    expect(isDoubleTap(first, { time: 1200, x: 160, y: 100 })).toBe(false)
   })
 })

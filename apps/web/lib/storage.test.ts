@@ -48,7 +48,6 @@ describe('passphrase session storage', () => {
 describe('formatTs', () => {
   test('formats ISO timestamps for it-IT Rome', () => {
     const out = formatTs('2026-10-26T10:00:00.000Z')
-    expect(out).toMatch(/2026/)
-    expect(out.length).toBeGreaterThan(8)
+    expect(out).toBe('26/10/2026, 11:00')
   })
 })
