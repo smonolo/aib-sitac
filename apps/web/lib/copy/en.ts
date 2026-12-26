@@ -252,6 +252,14 @@ export const en: Copy = {
   adminDeleteUsersTitle: 'Delete users',
   adminDeleteUsersBody:
     'Delete {count} users and all their incidents? They cannot be recovered. Admin accounts are skipped.',
+  adminEditTitle: 'Edit incident',
+  adminEditOwner: 'Account email',
+  adminEditOwnerHint:
+    'The account must already exist. Leave empty to connect none.',
+  adminEditOwnerUnknown: 'No account with this email.',
+  adminEditPasswordHint:
+    'Leave empty to keep it unchanged. Anyone with the map open will have to enter the new one.',
+  adminEditPasswordRemove: 'Remove the password',
   adminPasswordLink: 'Create link',
   adminPasswordLinkTitle: 'New password link',
   adminPasswordLinkBody:

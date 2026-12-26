@@ -95,7 +95,7 @@ export default function AdminPage() {
           ))}
         </dl>
         <div className="flex flex-col gap-4">
-          <div className="-ml-2.5 flex gap-1">
+          <div className="flex gap-1">
             {(
               [
                 { id: 'incidents', label: c.adminIncidents },

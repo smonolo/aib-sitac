@@ -17,38 +17,34 @@ import {
 import type { Request } from 'express'
 import { z } from 'zod'
 import {
-  PASSPHRASE_MAX_LENGTH,
-  PASSPHRASE_MIN_LENGTH,
   RateLimiter,
   normalizePassphraseHeader,
   tooManyRequests,
 } from '../common/security'
 import { clientIp } from '../common/client-ip'
-import { listQuerySchema, parseUuidParam } from '../common/validation'
+import {
+  listQuerySchema,
+  parseUuidParam,
+  passphraseSchema,
+  roomTitleSchema,
+} from '../common/validation'
 import { AccountsService } from '../accounts/accounts.service'
 import { IncidentsService } from './incidents.service'
 
-const passphraseField = z
-  .string()
-  .min(PASSPHRASE_MIN_LENGTH)
-  .max(PASSPHRASE_MAX_LENGTH)
-  .optional()
-  .nullable()
-
 const createSchema = z
   .object({
-    title: z.string().min(1).max(200),
+    title: roomTitleSchema,
     centerLng: z.number().finite().min(-180).max(180).optional(),
     centerLat: z.number().finite().min(-90).max(90).optional(),
     zoom: z.number().finite().min(1).max(19).optional(),
-    passphrase: passphraseField,
+    passphrase: passphraseSchema,
   })
   .strict()
 
 const updateSchema = z
   .object({
-    title: z.string().min(1).max(200).optional(),
-    passphrase: passphraseField,
+    title: roomTitleSchema.optional(),
+    passphrase: passphraseSchema,
   })
   .strict()
   .refine(data => data.title !== undefined || data.passphrase !== undefined, {

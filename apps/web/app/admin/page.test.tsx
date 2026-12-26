@@ -4,6 +4,7 @@ import {
   deleteAdminIncidents,
   getAdminOverview,
   listAdminIncidents,
+  updateAdminIncident,
 } from '@/lib/admin-api'
 import { ApiError } from '@/lib/api'
 import AdminPage from './page'
@@ -71,5 +72,49 @@ describe('AdminPage', () => {
     await waitFor(() =>
       expect(deleteAdminIncidents).toHaveBeenCalledWith(['i2'])
     )
+  })
+
+  test('edits only what changed, and explains an unknown account', async () => {
+    jest.mocked(getAdminOverview).mockResolvedValue({
+      users: 1,
+      incidents: 1,
+      unownedIncidents: 0,
+      storageBytes: 1,
+      storageLimitBytes: 2,
+    })
+    jest.mocked(listAdminIncidents).mockResolvedValue({
+      items: [incident],
+      page: 1,
+      pageSize: 50,
+      total: 1,
+      totalPages: 1,
+    })
+    jest
+      .mocked(updateAdminIncident)
+      .mockRejectedValueOnce(new ApiError('No such account', 422))
+      .mockResolvedValueOnce()
+    render(<AdminPage />)
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Gestisci Bosco' })
+    )
+    const save = await screen.findByRole('button', { name: 'Salva' })
+    expect(save).toBeDisabled()
+    const email = screen.getByLabelText('Email dell’account')
+    expect(email).toHaveValue('sala@example.com')
+    await user.clear(email)
+    await user.type(email, 'nuovo@example.com')
+    await user.type(screen.getByLabelText('Nuova password'), 'segreta')
+    await user.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Nessun account con questa email.'
+    )
+    expect(updateAdminIncident).toHaveBeenLastCalledWith('i1', {
+      ownerEmail: 'nuovo@example.com',
+      passphrase: 'segreta',
+    })
+    await user.click(save)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(listAdminIncidents).toHaveBeenCalledTimes(2)
   })
 })

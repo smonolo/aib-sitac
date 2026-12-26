@@ -255,6 +255,14 @@ export const it = {
   adminDeleteUsersTitle: 'Elimina utenti',
   adminDeleteUsersBody:
     'Eliminare {count} utenti e tutti i loro interventi? Non si possono recuperare. Gli account admin vengono saltati.',
+  adminEditTitle: 'Modifica intervento',
+  adminEditOwner: 'Email dell’account',
+  adminEditOwnerHint:
+    'L’account deve esistere già. Lascia vuoto per non collegarne nessuno.',
+  adminEditOwnerUnknown: 'Nessun account con questa email.',
+  adminEditPasswordHint:
+    'Lascia vuoto per non cambiarla. Chi ha la mappa aperta dovrà inserire quella nuova.',
+  adminEditPasswordRemove: 'Rimuovi la password',
   adminPasswordLink: 'Crea link',
   adminPasswordLinkTitle: 'Link per la nuova password',
   adminPasswordLinkBody:

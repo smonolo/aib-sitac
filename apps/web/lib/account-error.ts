@@ -16,6 +16,13 @@ export function accountErrorMessage(err: unknown): string {
   return errorMessage(err)
 }
 
+export function roomEditErrorMessage(err: unknown): string {
+  if (err instanceof ApiError && err.status === 422) {
+    return documentCopy().adminEditOwnerUnknown
+  }
+  return accountErrorMessage(err)
+}
+
 export function passwordCheckErrorMessage(err: unknown): string {
   if (err instanceof ApiError && err.status === 400) {
     return documentCopy().errorCurrentPassword

@@ -5,6 +5,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -27,6 +28,8 @@ import {
   listQuerySchema,
   parseInput,
   parseUuidParam,
+  passphraseSchema,
+  roomTitleSchema,
   uuidParamSchema,
 } from '../common/validation'
 import { IncidentsService } from '../incidents/incidents.service'
@@ -38,6 +41,20 @@ const batchSchema = z
 const incidentsQuerySchema = listQuerySchema.extend({
   filter: z.enum(ADMIN_INCIDENT_FILTERS).optional(),
 })
+
+const updateIncidentSchema = z
+  .object({
+    title: roomTitleSchema.optional(),
+    passphrase: passphraseSchema,
+    ownerEmail: z
+      .string()
+      .trim()
+      .max(254)
+      .pipe(z.email())
+      .nullable()
+      .optional(),
+  })
+  .strict()
 
 const adminLimiter = new RateLimiter(120, 60_000)
 
@@ -71,6 +88,24 @@ export class AdminController {
   ): Promise<Page<AdminUser>> {
     await this.authorize(req)
     return this.admin.listUsers(parseInput(listQuerySchema, query))
+  }
+
+  @Patch('incidents/:id')
+  async updateIncident(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: Request
+  ): Promise<{ ok: true }> {
+    await this.authorize(req)
+    const { ownerEmail, ...changes } = parseInput(updateIncidentSchema, body)
+    const ownerId = ownerEmail
+      ? await this.accounts.requireIdByEmail(ownerEmail)
+      : ownerEmail
+    await this.incidents.updateAsAdmin(parseUuidParam(id), {
+      ...changes,
+      ownerId,
+    })
+    return { ok: true }
   }
 
   @Post('incidents/delete')

@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
+  UnprocessableEntityException,
 } from '@nestjs/common'
 import { and, count, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm'
 import type { Request } from 'express'
@@ -208,6 +209,15 @@ export class AccountsService {
       .values({ userId, ...link })
       .onConflictDoUpdate({ target: passwordLinks.userId, set: link })
     return { token: secret, expiresAt: expiresAt.toISOString() }
+  }
+
+  async requireIdByEmail(email: string): Promise<string> {
+    const [user] = await getDb()
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, normalizeEmail(email)))
+    if (!user) throw new UnprocessableEntityException('No such account')
+    return user.id
   }
 
   async createAccountLink(email: string): Promise<PasswordLink> {

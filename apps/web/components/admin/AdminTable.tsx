@@ -19,7 +19,7 @@ const PAGE_SIZE = 50
 
 export type AdminColumn<T> = {
   label: string
-  render: (item: T) => ReactNode
+  render: (item: T, reload: () => void) => ReactNode
 }
 
 export type AdminBatchAction = {
@@ -159,7 +159,7 @@ export function AdminTable<T extends { id: string }>({
                     key={column.label}
                     className="max-w-64 truncate px-3 py-2 whitespace-nowrap"
                   >
-                    {column.render(item)}
+                    {column.render(item, list.reload)}
                   </td>
                 ))}
               </tr>

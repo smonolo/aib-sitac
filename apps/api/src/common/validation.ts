@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus } from '@nestjs/common'
 import { z } from 'zod'
 import { SYMBOL_IDS } from '@aib-sitac/core'
+import { PASSPHRASE_MAX_LENGTH, PASSPHRASE_MIN_LENGTH } from './security'
 
 export const uuidParamSchema = z.string().uuid()
 
@@ -27,6 +28,14 @@ export const listQuerySchema = z
     pageSize: z.coerce.number().int().min(1).max(50).optional(),
   })
   .strict()
+
+export const roomTitleSchema = z.string().min(1).max(200)
+export const passphraseSchema = z
+  .string()
+  .min(PASSPHRASE_MIN_LENGTH)
+  .max(PASSPHRASE_MAX_LENGTH)
+  .nullable()
+  .optional()
 
 const lonLatSchema = z.tuple([
   z.number().finite().min(-180).max(180),

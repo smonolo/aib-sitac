@@ -65,9 +65,13 @@ export function AdminUsers({ onChanged }: { onChanged: () => void }) {
     {
       label: c.adminColEmail,
       render: user => (
-        <span className="font-semibold">
-          {user.email}
-          {user.isAdmin ? ` · ${c.adminIsAdmin}` : ''}
+        <span className="flex min-w-0 items-center gap-2 font-semibold">
+          <span className="truncate">{user.email}</span>
+          {user.isAdmin ? (
+            <span className="shrink-0 rounded-full bg-aib-fg px-2 py-0.5 text-aib-fg-inverse dark:bg-aib-fg-inverse dark:text-aib-fg">
+              {c.adminIsAdmin}
+            </span>
+          ) : null}
         </span>
       ),
     },

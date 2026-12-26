@@ -30,6 +30,22 @@ export function listAdminUsers(
   return sessionRequest(`/admin/users${listQueryString(query)}`)
 }
 
+export type AdminIncidentChanges = {
+  title?: string
+  passphrase?: string | null
+  ownerEmail?: string | null
+}
+
+export async function updateAdminIncident(
+  id: string,
+  changes: AdminIncidentChanges
+): Promise<void> {
+  await sessionRequest(`/admin/incidents/${id}`, {
+    method: 'PATCH',
+    body: changes,
+  })
+}
+
 export function deleteAdminIncidents(ids: string[]) {
   return batch('incidents/delete', ids)
 }

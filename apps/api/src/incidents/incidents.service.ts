@@ -58,6 +58,8 @@ function isLikelyDbInputError(err: unknown): boolean {
   return code === '22P02' || code === '22P05'
 }
 
+type RoomChanges = { title?: string; passphrase?: string | null }
+
 @Injectable()
 export class IncidentsService {
   async assertCanCreate(): Promise<void> {
@@ -222,17 +224,30 @@ export class IncidentsService {
   async update(
     id: string,
     userId: string,
-    input: {
-      title?: string
-      passphrase?: string | null
-    }
+    input: RoomChanges
   ): Promise<SitacIncident> {
     const current = await this.getRaw(id)
     if (current.ownerId !== userId) {
       throw new ForbiddenException('Only the owner can change this room')
     }
+    const row = await this.applyChanges(current, input)
+    return incidentFromRow(row, { viewerId: userId })
+  }
 
-    const patch: Partial<Pick<IncidentRow, 'title' | 'passphraseHash'>> = {}
+  async updateAsAdmin(
+    id: string,
+    input: RoomChanges & { ownerId?: string | null }
+  ): Promise<void> {
+    await this.applyChanges(await this.getRaw(id), input)
+  }
+
+  private async applyChanges(
+    current: IncidentRow,
+    input: RoomChanges & { ownerId?: string | null }
+  ): Promise<IncidentRow> {
+    const patch: Partial<
+      Pick<IncidentRow, 'title' | 'passphraseHash' | 'ownerId' | 'ownerKeyHash'>
+    > = {}
 
     if (input.title !== undefined) {
       const trimmed = input.title.trim()
@@ -243,30 +258,30 @@ export class IncidentsService {
     }
 
     if (input.passphrase !== undefined) {
-      if (input.passphrase === null || input.passphrase === '') {
-        patch.passphraseHash = null
-      } else {
-        patch.passphraseHash = await hashPassphrase(input.passphrase)
-      }
+      patch.passphraseHash = input.passphrase
+        ? await hashPassphrase(input.passphrase)
+        : null
     }
 
-    if (Object.keys(patch).length === 0) {
-      return incidentFromRow(current, { viewerId: userId })
+    if (input.ownerId !== undefined) {
+      patch.ownerId = input.ownerId
+      patch.ownerKeyHash = null
     }
+
+    if (Object.keys(patch).length === 0) return current
 
     const [row] = await getDb()
       .update(incidents)
       .set(patch)
-      .where(eq(incidents.id, id))
+      .where(eq(incidents.id, current.id))
       .returning()
 
     if (!row) throw new NotFoundException('Incident not found')
 
     if (current.passphraseHash !== row.passphraseHash) {
-      incidentAccessChangedBus.next({ incidentId: id })
+      incidentAccessChangedBus.next({ incidentId: row.id })
     }
-
-    return incidentFromRow(row, { viewerId: userId })
+    return row
   }
 
   async claim(

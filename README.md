@@ -105,7 +105,7 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 
 ## Accounts and admin
 
-Admins see an **Admin** link in the header. `/admin` looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches. It never shows the contents of a protected room.
+Admins see an **Admin** link in the header. `/admin` looks like a missing page to everyone else. It shows users, rooms and storage, deletes users or rooms in batches, and edits a room: its title, its password and the account it belongs to. It never shows a password or the contents of a protected room, but an admin who replaces a password can then open that room.
 
 An admin needs an email listed in `ADMIN_EMAILS` (comma-separated, in `.env`) **and** an account confirmed with a link created on the server. Listing an email is not enough, because the app does not verify emails at sign-up. Those emails cannot be registered from the app.
 
