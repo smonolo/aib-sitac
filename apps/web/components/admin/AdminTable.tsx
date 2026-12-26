@@ -48,6 +48,7 @@ type Props<T, F extends string> = {
   columns: AdminColumn<T>[]
   actions: AdminBatchAction[]
   searchLabel: string
+  initialSearch?: string
   filter?: AdminFilter<F>
   itemName: (item: T) => string
   load: (query: PageQuery) => Promise<Page<T>>
@@ -58,13 +59,14 @@ export function AdminTable<T extends { id: string }, F extends string = never>({
   columns,
   actions,
   searchLabel,
+  initialSearch,
   filter,
   itemName,
   load,
   onChanged,
 }: Props<T, F>) {
   const c = useCopy()
-  const list = usePagedList(load, PAGE_SIZE, useLocalPosition())
+  const list = usePagedList(load, PAGE_SIZE, useLocalPosition(initialSearch))
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [pending, setPending] = useState<AdminBatchAction | null>(null)
   const [confirming, setConfirming] = useState(false)

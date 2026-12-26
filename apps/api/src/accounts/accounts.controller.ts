@@ -138,7 +138,7 @@ export class AccountsController {
     }
     const user = await this.accounts.findByEmail(input.email)
     if (user && passwordRequestPerAccountLimiter.check(user.id)) {
-      reportPasswordRequest(user)
+      reportPasswordRequest(user.id)
     }
     return { ok: true }
   }

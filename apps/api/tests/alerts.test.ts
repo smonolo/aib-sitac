@@ -11,7 +11,6 @@ import { alertsSent, canSendAlerts, sendAlert } from '../src/common/discord'
 import { suspiciousEmailReason } from '../src/common/suspicious-email'
 import type { UserRow } from '../src/db/index'
 import type { IncidentsService } from '../src/incidents/incidents.service'
-import type { SitacIncident } from '@aib-sitac/core'
 
 const WEBHOOK = 'https://discord.com/api/webhooks/123/abc_DEF-456'
 const user = {
@@ -24,6 +23,12 @@ const fetchMock = jest.fn()
 async function sentMessages() {
   await alertsSent()
   return fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body))
+}
+
+async function expectOnlyLinksToAdmin(id: string) {
+  const messages = JSON.stringify(await sentMessages())
+  expect(messages).toContain(`https://sitac.aib.smnl.dev/admin?user=${id}`)
+  expect(messages).not.toMatch(/Mara|Rossi|@/)
 }
 
 async function sentTitles(): Promise<string[]> {
@@ -58,20 +63,14 @@ describe('Discord messages', () => {
     expect(fetchMock).toHaveBeenCalledTimes(expected ? 1 : 0)
   })
 
-  test('text from visitors cannot ping anyone or add links', async () => {
-    sendAlert({
-      ...alert,
-      fields: { Titolo: '@everyone `[qui](https://evil.example)`\nciao' },
-    })
+  test('has the name and image of the app, and pings nobody', async () => {
+    sendAlert(alert)
     const [message] = await sentMessages()
     expect(message).toMatchObject({
       username: 'AIB SITAC',
       avatar_url: 'https://sitac.aib.smnl.dev/aib-assets/apple-touch-icon.png',
       allowed_mentions: { parse: [] },
     })
-    expect(message.embeds[0].fields[0].value).toBe(
-      "`@everyone '[qui](https://evil.example)' ciao`"
-    )
   })
 
   test('waits and retries when Discord asks to slow down', async () => {
@@ -111,19 +110,19 @@ describe('signs of abuse', () => {
   })
 
   test('four rooms from one account, even from different places', async () => {
-    const room = { id: 'r1', title: 'Bosco' } as SitacIncident
     for (let i = 0; i < 3; i += 1)
-      reportRoomCreated(`198.51.100.${i}`, user, room)
+      reportRoomCreated(`198.51.100.${i}`, user.id, 'r1')
     expect(await sentTitles()).toEqual([])
-    reportRoomCreated('198.51.100.9', user, room)
+    reportRoomCreated('198.51.100.9', user.id, 'r1')
     expect(await sentTitles()).toEqual([
       'Molti interventi creati in poco tempo',
     ])
+    await expectOnlyLinksToAdmin(user.id)
   })
 
   test('a hundred marks in a minute, without the visitor address', async () => {
     for (let i = 0; i < 110; i += 1) {
-      reportMarkChange('198.51.100.77', 'room-1', 'Sala')
+      reportMarkChange('198.51.100.77', 'room-1', null)
     }
     expect(await sentTitles()).toEqual(['Moltissimi segni in poco tempo'])
     expect(JSON.stringify(await sentMessages())).not.toContain('198.51.100.77')
@@ -137,6 +136,7 @@ describe('signs of abuse', () => {
       email: 'x@sub.mailinator.com',
     })
     expect(await sentTitles()).toEqual(['Nuovo account con email sospetta'])
+    await expectOnlyLinksToAdmin(user.id)
   })
 
   test.each([
@@ -174,6 +174,7 @@ describe('password requests', () => {
     expect(await send('203.0.113.31')).toEqual(unknown)
     await send('203.0.113.32')
     expect(await sentTitles()).toEqual(['Richiesta di nuova password'])
+    await expectOnlyLinksToAdmin(user.id)
   })
 
   test('fails openly when nobody would be told', async () => {

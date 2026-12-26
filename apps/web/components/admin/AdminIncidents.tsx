@@ -27,7 +27,9 @@ function Moment({ value }: { value: string }) {
   return <time className="font-mono tracking-tight">{formatTs(value)}</time>
 }
 
-export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
+type Props = { initialSearch?: string; onChanged: () => void }
+
+export function AdminIncidents({ initialSearch, onChanged }: Props) {
   const c = useCopy()
   const [managed, setManaged] = useState<Managed | null>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -103,6 +105,7 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
       <AdminTable
         columns={columns}
         actions={[deleteSelected]}
+        initialSearch={initialSearch}
         searchLabel={c.adminSearchIncidents}
         filter={{
           label: c.adminFilter,

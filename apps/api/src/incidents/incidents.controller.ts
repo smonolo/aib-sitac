@@ -92,7 +92,7 @@ export class IncidentsController {
       throw tooManyRequests()
     }
     const room = await this.incidents.create(parsed.data, owner)
-    reportRoomCreated(ip, owner, room)
+    reportRoomCreated(ip, owner.id, room.id)
     return room
   }
 

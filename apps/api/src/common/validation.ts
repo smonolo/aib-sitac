@@ -5,6 +5,10 @@ import { PASSPHRASE_MAX_LENGTH, PASSPHRASE_MIN_LENGTH } from './security'
 
 export const uuidParamSchema = z.string().uuid()
 
+export function isUuid(text: string): boolean {
+  return uuidParamSchema.safeParse(text).success
+}
+
 export function parseUuidParam(id: string): string {
   const parsed = uuidParamSchema.safeParse(id)
   if (!parsed.success) {

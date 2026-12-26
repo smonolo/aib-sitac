@@ -32,7 +32,6 @@ export default function AdminPage() {
   const c = useCopy()
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [error, setError] = useState<unknown>(null)
-  const [tab, setTab] = useState<Tab>('incidents')
 
   const loadOverview = useCallback(() => {
     setError(null)
@@ -100,35 +99,52 @@ export default function AdminPage() {
             </div>
           ))}
         </dl>
-        <div className="flex flex-col gap-4">
-          <div className="flex gap-1">
-            {(
-              [
-                { id: 'incidents', label: c.adminIncidents },
-                { id: 'users', label: c.adminUsers },
-              ] as const
-            ).map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tab === id}
-                onClick={() => setTab(id)}
-                className={cn(
-                  'aib-tool-btn',
-                  tab === id ? 'aib-tool-btn-active' : 'aib-tool-btn-idle'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === 'incidents' ? (
-            <AdminIncidents onChanged={loadOverview} />
-          ) : (
-            <AdminUsers onChanged={loadOverview} />
-          )}
-        </div>
+        <AdminLists onChanged={loadOverview} />
       </div>
     </PageShell>
+  )
+}
+
+function linkedFromAlert(): { user?: string; incident?: string } {
+  const params = new URLSearchParams(window.location.search)
+  return {
+    user: params.get('user') ?? undefined,
+    incident: params.get('incident') ?? undefined,
+  }
+}
+
+function AdminLists({ onChanged }: { onChanged: () => void }) {
+  const c = useCopy()
+  const [linked] = useState(linkedFromAlert)
+  const [tab, setTab] = useState<Tab>(linked.user ? 'users' : 'incidents')
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex gap-1">
+        {(
+          [
+            { id: 'incidents', label: c.adminIncidents },
+            { id: 'users', label: c.adminUsers },
+          ] as const
+        ).map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              'aib-tool-btn',
+              tab === id ? 'aib-tool-btn-active' : 'aib-tool-btn-idle'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'incidents' ? (
+        <AdminIncidents initialSearch={linked.incident} onChanged={onChanged} />
+      ) : (
+        <AdminUsers initialSearch={linked.user} onChanged={onChanged} />
+      )}
+    </div>
   )
 }

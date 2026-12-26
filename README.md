@@ -96,7 +96,7 @@ npm run db:migrate    # optional; API startup also migrates
 
 ### Discord alerts
 
-Set `DISCORD_WEBHOOK_URL` in `.env` (Discord: channel settings → Integrations → Webhooks → Copy webhook URL) and restart the API. Use a private channel, because alerts contain names and emails, and keep the address secret: anyone who has it can post there. You are told about:
+Set `DISCORD_WEBHOOK_URL` in `.env` (Discord: channel settings → Integrations → Webhooks → Copy webhook URL) and restart the API. Alerts contain no names, emails or titles, only internal IDs with links that open the account or room in `/admin` (sign in as admin first). Use a private channel anyway, and keep the address secret: anyone who has it can post there. You are told about:
 
 - requests for a new password
 - 4 new rooms in 10 minutes from the same account or visitor, or 20 overall
@@ -129,7 +129,7 @@ docker compose exec api node apps/api/dist/users.js link you@example.com   # on 
 
 The command creates the account if needed and prints a one-time link, valid for 24 hours, to set its password. From `/admin`, **Crea link** does the same for any user.
 
-The app sends no email. When someone asks for a new password from the login page, you get a Discord alert: create the link in `/admin` and send it yourself, **only to the email of the account**, never to another address or chat.
+The app sends no email. When someone asks for a new password from the login page, you get a Discord alert: open the account from its link, create the password link in `/admin` and send it yourself, **only to the email of the account**, never to another address or chat.
 
 Sessions are HttpOnly cookies on the API host, so the web app and the API must share the same registrable domain (`smnl.dev`).
 

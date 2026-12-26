@@ -1,8 +1,10 @@
 import { NotFoundException } from '@nestjs/common'
+import { PgDialect } from 'drizzle-orm/pg-core'
 import type { Request } from 'express'
 import type { AccountsService } from '../src/accounts/accounts.service'
 import { AdminController } from '../src/admin/admin.controller'
-import type { AdminService } from '../src/admin/admin.service'
+import { searchFilter, type AdminService } from '../src/admin/admin.service'
+import { users } from '../src/db/index'
 import type { IncidentsService } from '../src/incidents/incidents.service'
 
 const ROOM_ID = '550e8400-e29b-41d4-a716-446655440000'
@@ -66,5 +68,24 @@ describe('editing a room as an admin', () => {
       controller.updateIncident(ROOM_ID, body, request)
     ).rejects.toThrow('Invalid input')
     expect(updateAsAdmin).not.toHaveBeenCalled()
+  })
+})
+
+describe('admin search', () => {
+  const query = (text: string) =>
+    new PgDialect().sqlToQuery(
+      searchFilter(text, users.id, [users.email, users.fullName])!
+    )
+
+  test('an ID finds exactly that account', () => {
+    const { sql, params } = query(ROOM_ID)
+    expect(sql).toMatch(/"id" = \$1$/)
+    expect(params).toEqual([ROOM_ID])
+  })
+
+  test('other text searches email and name', () => {
+    const { sql, params } = query('mara')
+    expect(sql).toMatch(/"email" ilike \$1 or .*"full_name" ilike \$2/)
+    expect(params).toEqual(['%mara%', '%mara%'])
   })
 })

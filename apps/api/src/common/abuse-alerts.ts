@@ -1,4 +1,3 @@
-import type { SitacIncident } from '@aib-sitac/core'
 import type { UserRow } from '../db/index'
 import { sendAlert } from './discord'
 import { WEB_ORIGIN } from './origins'
@@ -33,24 +32,27 @@ const overallRoomBurst = new BurstDetector(20, 10)
 const markBurst = new BurstDetector(100, 1)
 const accountBurst = new BurstDetector(3, 60)
 
-function roomUrl(id: string): string {
-  return `${WEB_ORIGIN}/i/${id}`
+function adminUrl(kind: 'user' | 'incident', id: string): string {
+  return `${ADMIN_URL}?${kind}=${id}`
+}
+
+function adminLink(kind: 'user' | 'incident', id: string): string {
+  return `[${id}](${adminUrl(kind, id)})`
 }
 
 export function reportRoomCreated(
   ip: string,
-  owner: UserRow,
-  room: SitacIncident
+  ownerId: string,
+  roomId: string
 ): void {
-  if (roomBurst.reachedBy(`ip:${ip}`, `user:${owner.id}`)) {
+  if (roomBurst.reachedBy(`ip:${ip}`, `user:${ownerId}`)) {
     sendAlert({
       title: 'Molti interventi creati in poco tempo',
       body: `Almeno ${roomBurst.count} in ${roomBurst.minutes} minuti dallo stesso account o visitatore.`,
-      url: ADMIN_URL,
+      url: adminUrl('user', ownerId),
       fields: {
-        Account: owner.fullName ?? owner.id,
-        'Ultimo intervento': room.title,
-        Link: roomUrl(room.id),
+        Account: adminLink('user', ownerId),
+        'Ultimo intervento': adminLink('incident', roomId),
       },
     })
   }
@@ -66,43 +68,47 @@ export function reportRoomCreated(
 export function reportMarkChange(
   ip: string,
   incidentId: string,
-  actorLabel: string | null
+  userId: string | null
 ): void {
   if (!markBurst.reachedBy(`ip:${ip}`, `room:${incidentId}`)) return
   sendAlert({
     title: 'Moltissimi segni in poco tempo',
     body: `Almeno ${markBurst.count} modifiche in ${markBurst.minutes} minuto dallo stesso visitatore o nello stesso intervento.`,
-    url: roomUrl(incidentId),
-    fields: { 'Ultimo autore': actorLabel ?? 'Senza nome' },
+    url: adminUrl('incident', incidentId),
+    fields: {
+      Intervento: adminLink('incident', incidentId),
+      'Ultimo autore': userId ? adminLink('user', userId) : 'Ospite',
+    },
   })
 }
 
 export function reportAccountCreated(ip: string, user: UserRow): void {
-  const account = { Nome: user.fullName ?? '', Email: user.email }
+  const url = adminUrl('user', user.id)
+  const link = adminLink('user', user.id)
   const reason = suspiciousEmailReason(user.email)
   if (reason) {
     sendAlert({
       title: 'Nuovo account con email sospetta',
       body: `${reason}. L’account funziona: controllalo dalla pagina admin.`,
-      url: ADMIN_URL,
-      fields: account,
+      url,
+      fields: { Account: link },
     })
   }
   if (accountBurst.reachedBy(`ip:${ip}`)) {
     sendAlert({
       title: 'Molti account creati in poco tempo',
       body: `Almeno ${accountBurst.count} in ${accountBurst.minutes} minuti dallo stesso visitatore.`,
-      url: ADMIN_URL,
-      fields: account,
+      url,
+      fields: { 'Ultimo account': link },
     })
   }
 }
 
-export function reportPasswordRequest(user: UserRow): void {
+export function reportPasswordRequest(userId: string): void {
   sendAlert({
     title: 'Richiesta di nuova password',
-    body: 'Nella pagina admin cerca l’account tra gli utenti, premi «Crea link» e invia il link **solo** a questa email.',
-    url: ADMIN_URL,
-    fields: { Nome: user.fullName ?? '', Email: user.email },
+    body: 'Apri l’account nella pagina admin, premi «Crea link» e invia il link **solo** all’email che vedi lì.',
+    url: adminUrl('user', userId),
+    fields: { Account: adminLink('user', userId) },
   })
 }

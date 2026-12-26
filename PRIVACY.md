@@ -11,9 +11,9 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 - Incident metadata and the append-only event log (marks) are stored in a **PostgreSQL database** operated for this product when you create or join a room.
 - The **home interventi list** (and the list API) is **public**: each room includes title, creation date (`Europe/Rome`), the creator's name (`createdBy`), and whether it is password-protected. Map center/zoom for protected rooms are **not** exposed on the list (only after unlock). Opening a room and seeing map marks still requires the link and, if set, the password.
 - To prevent abuse, the API keeps visitors' IP addresses in memory for about a day to count requests. They are not written to the database.
-- Some alerts reach the service operator through **Discord**, an external service: requests for a new password and sign-ups that look suspicious (full name and email), and unusually fast creation of accounts (full name and email), rooms or marks (author name, room title and link). They never contain passwords or IP addresses.
+- Some alerts reach the service operator through **Discord**, an external service: requests for a new password, sign-ups that look suspicious, and unusually fast creation of accounts, rooms or marks. They contain only the reason and the internal code of the account or room, which only the service operator can connect to a person: never names, emails, titles, passwords or IP addresses.
 - Rooms do not expire: they stay until the room or its account is deleted.
-- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the creation and last sign-in dates. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
+- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the dates of creation, last sign-in and email confirmation (set when a password link is used). The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
 - Deleting an account from its settings also deletes all its rooms. Marks added to other people's rooms stay, with the name used at the time.
 - **No analytics SDK** is included by default.
 - Without an account, the name you type on the map is stored in browser `localStorage`. When you add, move, edit or remove a mark, that name, or your account's full name, is copied onto the event in the room timeline.
@@ -35,7 +35,9 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 | Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`         | Let the creator save the room to an account                                                 |
 | Account: full name, email, password hash, dates                                               | Database                       | Sign in, manage your rooms, sign your marks                                                 |
 | Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in    | Stay signed in                                                                              |
-| Alerts to the operator: name, email or room title and link                                    | Discord                        | Answer password requests, notice abuse                                                      |
+| Link to choose a new password (only its hash, valid 24 hours)                                 | Database                       | Recover access to the account                                                               |
+| Alerts to the operator: reason and internal code of the account or room                       | Discord                        | Answer password requests, notice abuse                                                      |
+| Database backups (every night, kept for 14 days)                                              | Cloudflare R2                  | Restore the data after a failure                                                            |
 | Visitor IP address                                                                            | API memory only                | Limit abuse                                                                                 |
 | Theme preference (system / light / dark)                                                      | Browser `localStorage`         | Remember UI theme                                                                           |
 | Chosen language (cookie, one year)                                                            | Browser, only if you change it | Show the app in that language                                                               |
@@ -54,6 +56,36 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 ## Sharing & exports
 
 GeoJSON, PNG and mark history (TXT) exports and shared links leave the app under the rules of the tools you use next (chat, email, files). The mark history contains every change since the room was created, including removed marks, with its time, position, note and the name of whoever made it.
+
+## Controller and legal bases
+
+- The data controller is Stefano Monolo, who runs AIB SITAC as an independent project. The address to write to is at the bottom of the page.
+- Accounts, rooms, marks and requests for a new password: the data is needed to provide the service you ask for (performance of a contract, Art. 6(1)(b) GDPR). An account cannot be created without a full name, email and password; opening a room and drawing does not need one.
+- IP addresses, limits and abuse alerts: legitimate interest in keeping the service secure and available (Art. 6(1)(f) GDPR).
+- Names on marks and in the history, including those of people without an account or who deleted it: legitimate interest in showing who made each change (Art. 6(1)(f) GDPR).
+- Cookies and browser data are strictly technical, so consent is not needed. There is no advertising, profiling or automated decision with effects on you: a person reviews the alerts.
+
+## Who receives the data
+
+- Vercel hosts the web app and Oracle Cloud hosts the API server. Requests to the API, with the data they contain, pass through Cloudflare, which protects and forwards them. All three process technical data such as your IP address. Database backups are stored in Cloudflare R2.
+- Discord receives the alerts described above. The tile servers (HOT OSM / openstreetmap.fr) receive your IP address and the map area requested.
+- Some of these providers may process data outside the European Union, including in the United States, under an adequacy decision or standard contractual clauses where the GDPR requires them.
+- The title and creator of every room are visible to anyone, even with a password; marks and the names of whoever made them are visible to anyone only if there is no password. Data is not sold.
+
+## How long data is kept
+
+- Account: until you delete it. Rooms and marks: until the room or the account that owns it is deleted.
+- Sessions: 30 days. Password links: 24 hours. IP addresses in the API's memory: about a day.
+- Database backups: one every night, each deleted after 14 days. Deleted data can therefore stay in the backups for up to 14 more days.
+- Discord alerts: no expiry. Once the account or room is deleted, from the backups too, the code they contain can no longer be connected to anyone.
+
+## Your rights
+
+You can ask to access, correct, delete, restrict or port your data, and object to processing based on legitimate interest, by writing to the address below. You can also change your name and password, and delete the account, from Settings. You can lodge a complaint with the Italian data protection authority (Garante) or the one in your country.
+
+## Children
+
+The app is not directed at children and does not knowingly collect their personal data.
 
 ## Contact
 

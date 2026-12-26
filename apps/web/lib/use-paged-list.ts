@@ -12,8 +12,8 @@ export type PageQuery = { q: string; page: number; pageSize: number }
 type Position = { q: string; page: number }
 type PositionState = [Position, (next: Position) => void]
 
-export function useLocalPosition(): PositionState {
-  return useState<Position>({ q: '', page: 1 })
+export function useLocalPosition(initialSearch = ''): PositionState {
+  return useState<Position>({ q: initialSearch, page: 1 })
 }
 
 export function useUrlPosition(): PositionState {

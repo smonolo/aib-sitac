@@ -12,6 +12,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import {
   type AdminIncident,
   type AdminIncidentFilter,
@@ -23,6 +24,7 @@ import { AccountsService } from '../accounts/accounts.service'
 import { isAdmin } from '../accounts/admin-emails'
 import { STORAGE_LIMIT_BYTES, measureStorage } from '../common/capacity'
 import { likePattern, pageWindow } from '../common/pagination'
+import { isUuid } from '../common/validation'
 import { events, getDb, incidents, users } from '../db/index'
 
 type AdminQuery = { q?: string; page?: number; pageSize?: number }
@@ -50,6 +52,17 @@ const INCIDENT_FILTERS: Record<AdminIncidentFilter, SQL | undefined> = {
       WHERE ${events.incidentId} = ${incidents.id}
         AND ${events.ts} >= now() - interval '90 days'
     )`,
+}
+
+export function searchFilter(
+  text: string | undefined,
+  id: AnyPgColumn,
+  columns: AnyPgColumn[]
+): SQL | undefined {
+  if (!text) return undefined
+  if (isUuid(text)) return eq(id, text)
+  const pattern = likePattern(text)
+  return or(...columns.map(column => ilike(column, pattern)))
 }
 
 @Injectable()
@@ -82,16 +95,13 @@ export class AdminService {
   async listIncidents(
     query: AdminQuery & { filter?: AdminIncidentFilter }
   ): Promise<Page<AdminIncident>> {
-    const pattern = query.q ? likePattern(query.q) : null
     const where = and(
       INCIDENT_FILTERS[query.filter ?? 'all'],
-      pattern
-        ? or(
-            ilike(incidents.title, pattern),
-            ilike(incidents.createdBy, pattern),
-            ilike(users.email, pattern)
-          )
-        : undefined
+      searchFilter(query.q, incidents.id, [
+        incidents.title,
+        incidents.createdBy,
+        users.email,
+      ])
     )
     const db = getDb()
     const [totalRow] = await db
@@ -133,10 +143,7 @@ export class AdminService {
   }
 
   async listUsers(query: AdminQuery): Promise<Page<AdminUser>> {
-    const pattern = query.q ? likePattern(query.q) : null
-    const where = pattern
-      ? or(ilike(users.email, pattern), ilike(users.fullName, pattern))
-      : undefined
+    const where = searchFilter(query.q, users.id, [users.email, users.fullName])
     const db = getDb()
     const [totalRow] = await db
       .select({ value: count() })

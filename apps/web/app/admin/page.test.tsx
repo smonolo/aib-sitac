@@ -4,6 +4,7 @@ import {
   deleteAdminIncidents,
   getAdminOverview,
   listAdminIncidents,
+  listAdminUsers,
   updateAdminIncident,
 } from '@/lib/admin-api'
 import { ApiError } from '@/lib/api'
@@ -144,6 +145,32 @@ describe('AdminPage', () => {
         name: 'Filtra gli interventi: Senza segni',
       })
     ).toBeVisible()
+  })
+
+  test('opens on the account linked from an alert', async () => {
+    window.history.replaceState(null, '', '/admin?user=u1')
+    jest.mocked(getAdminOverview).mockResolvedValue({
+      users: 2,
+      incidents: 0,
+      unownedIncidents: 0,
+      storageBytes: 1,
+      storageLimitBytes: 2,
+    })
+    jest.mocked(listAdminUsers).mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 50,
+      total: 0,
+      totalPages: 1,
+    })
+    render(<AdminPage />)
+    expect(await screen.findByRole('searchbox')).toHaveValue('u1')
+    expect(await screen.findByText('Nessun risultato.')).toBeVisible()
+    expect(listAdminUsers).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'u1' })
+    )
+    expect(listAdminIncidents).not.toHaveBeenCalled()
+    window.history.replaceState(null, '', '/')
   })
 
   test('edits only what changed, and explains an unknown account', async () => {

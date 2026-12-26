@@ -22,7 +22,9 @@ import { formatTs } from '@/lib/storage'
 
 type SharedLink = { email: string; url: string; expiresAt: string }
 
-export function AdminUsers({ onChanged }: { onChanged: () => void }) {
+type Props = { initialSearch?: string; onChanged: () => void }
+
+export function AdminUsers({ initialSearch, onChanged }: Props) {
   const c = useCopy()
   const deleteSelected: AdminBatchAction = {
     label: c.adminDelete,
@@ -123,6 +125,7 @@ export function AdminUsers({ onChanged }: { onChanged: () => void }) {
       <AdminTable
         columns={columns}
         actions={[deleteSelected]}
+        initialSearch={initialSearch}
         searchLabel={c.adminSearchUsers}
         itemName={user => user.email}
         load={listAdminUsers}

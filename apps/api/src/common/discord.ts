@@ -12,7 +12,6 @@ const SEND_TIMEOUT_MS = 10_000
 const MAX_ATTEMPTS = 4
 const MAX_RETRY_DELAY_MS = 60_000
 const MAX_PENDING = 100
-const MAX_FIELD_LENGTH = 250
 
 export type Alert = {
   title: string
@@ -42,15 +41,6 @@ export function warnIfAlertsAreOff(): void {
   )
 }
 
-function literal(text: string): string {
-  const clean = text
-    .replace(/[\p{C}\s]+/gu, ' ')
-    .replaceAll('`', "'")
-    .trim()
-    .slice(0, MAX_FIELD_LENGTH)
-  return `\`${clean || '-'}\``
-}
-
 function messageBody({ title, body, url, fields = {} }: Alert): string {
   return JSON.stringify({
     ...SENDER,
@@ -64,7 +54,7 @@ function messageBody({ title, body, url, fields = {} }: Alert): string {
         timestamp: new Date().toISOString(),
         fields: Object.entries(fields).map(([name, value]) => ({
           name,
-          value: literal(value),
+          value,
         })),
       },
     ],

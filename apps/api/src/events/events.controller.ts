@@ -106,7 +106,7 @@ export class EventsController {
       },
       ip
     )
-    reportMarkChange(ip, id, actorLabel)
+    reportMarkChange(ip, id, user?.id ?? null)
     return event
   }
 

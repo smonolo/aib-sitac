@@ -45,6 +45,7 @@ describe('creating and managing rooms', () => {
 
   test('assigns the room to the signed-in account', async () => {
     const user = { id: 'u1', fullName: 'Mara Rossi' }
+    service.create.mockResolvedValue({ id: ROOM_ID })
     await controller(signedInAs(user)).create({ title: 'Bosco' }, request)
     expect(service.create).toHaveBeenCalledWith({ title: 'Bosco' }, user)
   })
