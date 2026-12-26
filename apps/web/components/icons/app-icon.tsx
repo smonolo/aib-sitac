@@ -10,6 +10,7 @@ import { DocumentTextIcon } from '@solar-icons/react/linear/document-text'
 import { DoubleAltArrowLeftIcon } from '@solar-icons/react/linear/double-alt-arrow-left'
 import { DoubleAltArrowRightIcon } from '@solar-icons/react/linear/double-alt-arrow-right'
 import { DownloadIcon } from '@solar-icons/react/linear/download'
+import { FilterIcon } from '@solar-icons/react/linear/filter'
 import { GalleryIcon } from '@solar-icons/react/linear/gallery'
 import { GlobalIcon } from '@solar-icons/react/linear/global'
 import { HamburgerMenuIcon } from '@solar-icons/react/linear/hamburger-menu'
@@ -33,6 +34,7 @@ const ICONS = {
   close: CloseIcon,
   devices: MonitorSmartphoneIcon,
   expand: AltArrowDownIcon,
+  filter: FilterIcon,
   globe: GlobalIcon,
   help: QuestionCircleIcon,
   lock: LockIcon,

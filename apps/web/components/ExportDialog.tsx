@@ -8,17 +8,21 @@ import { useCopy } from '@/components/LocaleProvider'
 type Props = {
   open: boolean
   busy?: boolean
+  hasHistory: boolean
   onClose: () => void
   onExportGeoJson: () => void
   onExportPng: () => void
+  onExportHistory: () => void
 }
 
 export function ExportDialog({
   open,
   busy = false,
+  hasHistory,
   onClose,
   onExportGeoJson,
   onExportPng,
+  onExportHistory,
 }: Props) {
   const c = useCopy()
 
@@ -50,6 +54,16 @@ export function ExportDialog({
         >
           <AppIcon name="gallery" size={18} />
           {c.exportPng}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full gap-2.5"
+          disabled={busy || !hasHistory}
+          onClick={onExportHistory}
+        >
+          <AppIcon name="notes" size={18} />
+          {c.exportHistory}
         </Button>
       </div>
     </AppDialog>

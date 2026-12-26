@@ -25,7 +25,7 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 - **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the account name, or the name a guest typed, recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
 - Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name + language and theme menus; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
 - **Italian and English**, **light and dark** (both follow the browser by default; change them from the menus in the page footer or at the bottom of the map sidebar)
-- Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map)
+- Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map), or the full **mark history** as a text log: time, action, mark, position and author of every change
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
 - Website first (`apps/web`); Nest API (`apps/api`); shared domain (`packages/core`); mobile slot reserved (`apps/mobile`)
 
@@ -91,7 +91,20 @@ npm run db:migrate    # optional; API startup also migrates
 - Per room: 2,000 changes
 - Per visitor: 5 new accounts per hour and 10 per day, 20 password attempts per 15 minutes; 100 new accounts per day overall
 - Only accounts can create rooms, and only the account that owns a room can rename, protect or delete it
+- Per visitor: 5 password requests per hour; per account, one alert every 6 hours
 - Rooms are never deleted automatically
+
+### Discord alerts
+
+Set `DISCORD_WEBHOOK_URL` in `.env` (Discord: channel settings → Integrations → Webhooks → Copy webhook URL) and restart the API. Use a private channel, because alerts contain names and emails, and keep the address secret: anyone who has it can post there. You are told about:
+
+- requests for a new password
+- 4 new rooms in 10 minutes from the same account or visitor, or 20 overall
+- 100 mark changes in a minute from the same visitor or in the same room
+- 3 new accounts in an hour from the same visitor
+- new accounts with a disposable, placeholder or random-looking email
+
+Alerts block nothing and are sent at most once an hour for the same burst. Without a webhook they are off, and password requests answer that the service is unavailable.
 
 List or delete rooms by hand:
 
@@ -114,7 +127,9 @@ npm run users link you@example.com
 docker compose exec api node apps/api/dist/users.js link you@example.com   # on the VM
 ```
 
-The command creates the account if needed and prints a one-time link, valid for 24 hours, to set its password. The app sends no email, so this is also how a forgotten password is recovered; from `/admin`, **Crea link** does the same for any user. Check who is asking before sharing a link.
+The command creates the account if needed and prints a one-time link, valid for 24 hours, to set its password. From `/admin`, **Crea link** does the same for any user.
+
+The app sends no email. When someone asks for a new password from the login page, you get a Discord alert: create the link in `/admin` and send it yourself, **only to the email of the account**, never to another address or chat.
 
 Sessions are HttpOnly cookies on the API host, so the web app and the API must share the same registrable domain (`smnl.dev`).
 

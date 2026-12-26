@@ -116,10 +116,7 @@ export class AccountsService {
   }
 
   async login(input: { email: string; password: string }): Promise<UserRow> {
-    const [user] = await getDb()
-      .select()
-      .from(users)
-      .where(eq(users.email, normalizeEmail(input.email)))
+    const user = await this.findByEmail(input.email)
     const matches = await verifyPassphrase(
       input.password,
       user?.passwordHash ?? (await unusedPasswordHash())
@@ -211,11 +208,16 @@ export class AccountsService {
     return { token: secret, expiresAt: expiresAt.toISOString() }
   }
 
-  async requireIdByEmail(email: string): Promise<string> {
+  async findByEmail(email: string): Promise<UserRow | null> {
     const [user] = await getDb()
-      .select({ id: users.id })
+      .select()
       .from(users)
       .where(eq(users.email, normalizeEmail(email)))
+    return user ?? null
+  }
+
+  async requireIdByEmail(email: string): Promise<string> {
+    const user = await this.findByEmail(email)
     if (!user) throw new UnprocessableEntityException('No such account')
     return user.id
   }

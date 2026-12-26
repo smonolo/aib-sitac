@@ -3,8 +3,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Page } from '@aib-sitac/core'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { AppIcon } from '@/components/icons/app-icon'
 import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { accountErrorMessage } from '@/lib/account-error'
 import { formatTemplate } from '@/lib/i18n'
@@ -29,23 +37,32 @@ export type AdminBatchAction = {
   run: (ids: string[]) => Promise<unknown>
 }
 
-type Props<T> = {
+export type AdminFilter<F extends string> = {
+  label: string
+  value: F
+  options: { value: F; label: string }[]
+  onChange: (value: F) => void
+}
+
+type Props<T, F extends string> = {
   columns: AdminColumn<T>[]
   actions: AdminBatchAction[]
   searchLabel: string
+  filter?: AdminFilter<F>
   itemName: (item: T) => string
   load: (query: PageQuery) => Promise<Page<T>>
   onChanged: () => void
 }
 
-export function AdminTable<T extends { id: string }>({
+export function AdminTable<T extends { id: string }, F extends string = never>({
   columns,
   actions,
   searchLabel,
+  filter,
   itemName,
   load,
   onChanged,
-}: Props<T>) {
+}: Props<T, F>) {
   const c = useCopy()
   const list = usePagedList(load, PAGE_SIZE, useLocalPosition())
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -84,14 +101,25 @@ export function AdminTable<T extends { id: string }>({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Input
-          type="search"
-          value={list.search}
-          onChange={e => list.setSearch(e.target.value)}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          className="md:max-w-80"
-        />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Input
+            type="search"
+            value={list.search}
+            onChange={e => list.setSearch(e.target.value)}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            className="w-auto min-w-40 flex-1 md:max-w-80"
+          />
+          {filter ? (
+            <FilterMenu
+              {...filter}
+              onChange={value => {
+                list.setPage(1)
+                filter.onChange(value)
+              }}
+            />
+          ) : null}
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <p
             role="status"
@@ -193,6 +221,35 @@ export function AdminTable<T extends { id: string }>({
         onCancel={() => setConfirming(false)}
       />
     </div>
+  )
+}
+
+function FilterMenu<F extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: AdminFilter<F>) {
+  const current = options.find(option => option.value === value)?.label
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`${label}: ${current}`}
+        className="min-h-10 bg-aib-surface-muted px-3 text-aib-fg hover:bg-aib-border-strong sm:px-3 dark:bg-aib-surface-muted-dark dark:text-aib-fg-inverse dark:hover:bg-aib-track-active"
+      >
+        <AppIcon name="filter" size={16} strokeWidth={1.75} />
+        {current}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent aria-label={label}>
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map(option => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

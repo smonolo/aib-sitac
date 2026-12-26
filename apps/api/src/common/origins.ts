@@ -1,9 +1,11 @@
 import { ForbiddenException } from '@nestjs/common'
 import type { Request } from 'express'
 
+export const WEB_ORIGIN = 'https://sitac.aib.smnl.dev'
+
 export const CORS_ORIGINS = [
   'https://aib-sitac.smnl.dev',
-  'https://sitac.aib.smnl.dev',
+  WEB_ORIGIN,
   'http://localhost:3000',
   'http://127.0.0.1:3000',
 ] as const

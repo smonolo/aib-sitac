@@ -74,6 +74,78 @@ describe('AdminPage', () => {
     )
   })
 
+  test.each([
+    [12_000, '12 kB di 500 MB'],
+    [3 * 1024 * 1024, '3 MB di 500 MB'],
+  ])('shows %i stored bytes as %s', async (storageBytes, expected) => {
+    jest.mocked(getAdminOverview).mockResolvedValue({
+      users: 1,
+      incidents: 0,
+      unownedIncidents: 0,
+      storageBytes,
+      storageLimitBytes: 500 * 1024 * 1024,
+    })
+    jest.mocked(listAdminIncidents).mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 50,
+      total: 0,
+      totalPages: 1,
+    })
+    render(<AdminPage />)
+    expect(await screen.findByText(expected)).toBeVisible()
+    expect(await screen.findByText('Nessun risultato.')).toBeVisible()
+  })
+
+  test('filters from the menu, keeping the search', async () => {
+    jest.mocked(getAdminOverview).mockResolvedValue({
+      users: 1,
+      incidents: 120,
+      unownedIncidents: 0,
+      storageBytes: 1,
+      storageLimitBytes: 2,
+    })
+    jest.mocked(listAdminIncidents).mockImplementation(async query => ({
+      items: [incident],
+      page: query.page,
+      pageSize: 50,
+      total: 120,
+      totalPages: 3,
+    }))
+    render(<AdminPage />)
+    const user = userEvent.setup()
+    const search = await screen.findByRole('searchbox')
+    await user.type(search, 'bosco')
+    await waitFor(() =>
+      expect(listAdminIncidents).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'bosco', filter: 'all' })
+      )
+    )
+    await user.click(await screen.findByRole('button', { name: 'Successivi' }))
+    await waitFor(() =>
+      expect(listAdminIncidents).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'bosco', page: 2 })
+      )
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Filtra gli interventi: Tutti' })
+    )
+    await user.click(
+      await screen.findByRole('menuitemradio', { name: 'Senza segni' })
+    )
+    await waitFor(() =>
+      expect(listAdminIncidents).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: 'bosco', page: 1, filter: 'empty' })
+      )
+    )
+    expect(search).toHaveValue('bosco')
+    expect(
+      await screen.findByRole('button', {
+        name: 'Filtra gli interventi: Senza segni',
+      })
+    ).toBeVisible()
+  })
+
   test('edits only what changed, and explains an unknown account', async () => {
     jest.mocked(getAdminOverview).mockResolvedValue({
       users: 1,

@@ -10,6 +10,7 @@ import {
   Query,
   Req,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 import type { Request, Response } from 'express'
 import { z } from 'zod'
@@ -20,7 +21,12 @@ import {
   type Account,
   type ListIncidentsResult,
 } from '@aib-sitac/core'
+import {
+  reportAccountCreated,
+  reportPasswordRequest,
+} from '../common/abuse-alerts'
 import { clientIp } from '../common/client-ip'
+import { canSendAlerts } from '../common/discord'
 import { assertTrustedOrigin } from '../common/origins'
 import { RateLimiter, tooManyRequests } from '../common/security'
 import { listQuerySchema, parseInput } from '../common/validation'
@@ -42,6 +48,7 @@ const registerSchema = z
   .object({ fullName, email, password: newPassword })
   .strict()
 const loginSchema = z.object({ email, password: existingPassword }).strict()
+const passwordRequestSchema = z.object({ email }).strict()
 const renameSchema = z.object({ fullName }).strict()
 const changePasswordSchema = z
   .object({ currentPassword: existingPassword, newPassword })
@@ -58,6 +65,8 @@ const mutateLimiter = new RateLimiter(30, 60_000)
 const passwordLimiter = new RateLimiter(20, 15 * 60_000)
 const registerHourlyLimiter = new RateLimiter(5, HOUR_MS)
 const registerDailyLimiter = new RateLimiter(10, 24 * HOUR_MS)
+const passwordRequestLimiter = new RateLimiter(5, HOUR_MS)
+const passwordRequestPerAccountLimiter = new RateLimiter(1, 6 * HOUR_MS)
 
 @Controller('account')
 export class AccountsController {
@@ -97,7 +106,9 @@ export class AccountsController {
     if (!registerHourlyLimiter.check(ip) || !registerDailyLimiter.check(ip)) {
       throw tooManyRequests()
     }
-    return this.signIn(req, res, await this.accounts.register(input))
+    const user = await this.accounts.register(input)
+    reportAccountCreated(ip, user)
+    return this.signIn(req, res, user)
   }
 
   @Post('login')
@@ -111,6 +122,25 @@ export class AccountsController {
     if (!passwordLimiter.check(clientIp(req))) throw tooManyRequests()
     const input = parseInput(loginSchema, body)
     return this.signIn(req, res, await this.accounts.login(input))
+  }
+
+  @Post('password-request')
+  @HttpCode(202)
+  async requestPassword(
+    @Body() body: unknown,
+    @Req() req: Request
+  ): Promise<{ ok: true }> {
+    assertTrustedOrigin(req)
+    if (!passwordRequestLimiter.check(clientIp(req))) throw tooManyRequests()
+    const input = parseInput(passwordRequestSchema, body)
+    if (!canSendAlerts()) {
+      throw new ServiceUnavailableException('Password requests are off')
+    }
+    const user = await this.accounts.findByEmail(input.email)
+    if (user && passwordRequestPerAccountLimiter.check(user.id)) {
+      reportPasswordRequest(user)
+    }
+    return { ok: true }
   }
 
   @Post('password-link')

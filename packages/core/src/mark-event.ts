@@ -13,17 +13,18 @@ export type MarkEventSummary = {
   geometryKind: GeometryKind | null
   label: string
   color: string | null
+  note: string | null
+  geometry: SitacGeometry | null
   actorLabel: string | null
 }
 
 type MarkDetails = Pick<
   MarkEventSummary,
-  'symbolId' | 'geometryKind' | 'label' | 'color'
+  'symbolId' | 'geometryKind' | 'label' | 'color' | 'note' | 'geometry'
 >
 
 type KnownMark = {
   details: MarkDetails
-  geometry: SitacGeometry
   removed: boolean
 }
 
@@ -32,7 +33,7 @@ function upsertAction(
   geometry: SitacGeometry
 ): MarkAction {
   if (!prior || prior.removed) return 'add'
-  return JSON.stringify(prior.geometry) === JSON.stringify(geometry)
+  return JSON.stringify(prior.details.geometry) === JSON.stringify(geometry)
     ? 'edit'
     : 'move'
 }
@@ -63,6 +64,8 @@ export function summarizeMarkEvents(
         geometryKind: null,
         label: fallbackLabel,
         color: null,
+        note: null,
+        geometry: null,
       }
       out.push({ ...base, ...details, action: 'remove' })
       continue
@@ -79,9 +82,11 @@ export function summarizeMarkEvents(
         symbol?.label ||
         fallbackLabel,
       color: properties.color ?? symbol?.color ?? null,
+      note: properties.note?.trim() || null,
+      geometry,
     }
     out.push({ ...base, ...details, action: upsertAction(prior, geometry) })
-    known.set(featureId, { details, geometry, removed: false })
+    known.set(featureId, { details, removed: false })
   }
 
   return out

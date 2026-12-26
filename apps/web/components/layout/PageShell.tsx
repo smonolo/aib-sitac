@@ -7,20 +7,17 @@ import { AccountMenu } from '@/components/account/AccountMenu'
 import { BrandTitle } from '@/components/BrandTitle'
 import { DocumentTitle } from '@/components/DocumentTitle'
 import { AppIcon } from '@/components/icons/app-icon'
+import { OpenAibLink } from '@/components/layout/OpenAibLink'
 import { Ridge } from '@/components/layout/Ridge'
-import { LanguageSelect } from '@/components/LanguageSelect'
-import { useCopy, useLocale } from '@/components/LocaleProvider'
-import { ThemeSelect } from '@/components/ThemeSelect'
+import { SiteLinks, SitePreferences } from '@/components/layout/SiteLinks'
+import { MAIN_ID, SkipLink } from '@/components/layout/SkipLink'
+import { useCopy } from '@/components/LocaleProvider'
 import { useSession } from '@/components/SessionProvider'
-import { marketingUrls } from '@/lib/marketing'
 import { withNextPath } from '@/lib/next-path'
 import { cn } from '@/lib/utils'
 
 const SHELL_CLASS =
   'mx-auto w-full max-w-5xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]'
-
-const MAIN_ID = 'contenuto-principale'
-const AUTH_PATHS = ['/login', '/register', '/password']
 
 export function PageShell({ children }: { children: ReactNode }) {
   const c = useCopy()
@@ -29,16 +26,7 @@ export function PageShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative isolate flex flex-1 flex-col overflow-x-clip">
-      <a
-        href={`#${MAIN_ID}`}
-        className="sr-only z-50 rounded-aib-sm bg-aib-fg px-3 py-3 text-[0.875rem] font-semibold text-aib-fg-inverse focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-3 focus:py-3"
-      >
-        {c.skipToContent}
-      </a>
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-96 bg-aib-border-strong/60 mask-[linear-gradient(to_bottom,black_20%,transparent),url(/aib-assets/contours.svg)] mask-intersect mask-cover mask-center mask-no-repeat dark:bg-aib-surface-muted-dark"
-        aria-hidden
-      />
+      <SkipLink />
       <header className="border-b border-aib-border-strong bg-aib-canvas pt-[env(safe-area-inset-top)] dark:border-aib-border-dark dark:bg-aib-canvas-inverse">
         <div
           className={cn(SHELL_CLASS, 'flex h-13 items-center gap-2 sm:h-14')}
@@ -54,7 +42,7 @@ export function PageShell({ children }: { children: ReactNode }) {
           <div className="-mr-1.5 ml-auto flex min-w-0 items-center sm:-mr-2.5">
             {account ? (
               <AccountMenu account={account} />
-            ) : loading || AUTH_PATHS.includes(pathname) ? null : (
+            ) : loading ? null : (
               <HeaderLink href={withNextPath('/login', pathname)} current>
                 <AppIcon
                   name="user"
@@ -90,17 +78,13 @@ export function PageShell({ children }: { children: ReactNode }) {
 
 function PageFooter() {
   const c = useCopy()
-  const urls = marketingUrls(useLocale().locale)
-  const links = [
-    { href: urls.guide, label: c.guide },
-    { href: urls.privacy, label: c.privacy },
-    { href: urls.terms, label: c.terms },
-    { href: urls.brand, label: 'OpenAIB' },
-  ]
-
   return (
     <footer className="dark relative isolate bg-aib-canvas-inverse pb-[env(safe-area-inset-bottom)] text-aib-fg-inverse">
       <Ridge />
+      <div
+        className="pointer-events-none absolute inset-0 -z-1 bg-aib-surface-muted-dark mask-[linear-gradient(to_bottom,transparent,black_35%),url(/aib-assets/contours.svg)] mask-intersect mask-cover mask-center mask-no-repeat"
+        aria-hidden
+      />
       <div
         className={cn(
           SHELL_CLASS,
@@ -108,36 +92,14 @@ function PageFooter() {
         )}
       >
         <div className="flex max-w-md flex-col gap-3">
+          <OpenAibLink />
           <div className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
             <p className="font-semibold">{c.testNotice}</p>
             <p className="text-aib-muted-dark">{c.unofficial}</p>
           </div>
-          <nav
-            aria-label={c.aboutTitle}
-            className="-mx-2.5 flex flex-wrap items-center"
-          >
-            {links.map(link => (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${link.label} (${c.opensInNewTab})`}
-                className="aib-quiet-btn"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
+          <SiteLinks />
         </div>
-        <div
-          role="group"
-          aria-label={c.preferences}
-          className="-mx-1.5 flex shrink-0 items-center sm:-mx-2.5"
-        >
-          <LanguageSelect />
-          <ThemeSelect />
-        </div>
+        <SitePreferences />
       </div>
     </footer>
   )

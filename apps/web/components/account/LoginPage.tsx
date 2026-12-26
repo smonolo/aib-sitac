@@ -4,8 +4,11 @@ import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
 import { signIn } from '@/lib/account-api'
 import { useCopy } from '@/components/LocaleProvider'
-import { SUPPORT_EMAIL } from '@/lib/marketing'
-import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
+import {
+  FORGOT_PASSWORD_PATH,
+  NEW_INCIDENT_PATH,
+  withNextPath,
+} from '@/lib/next-path'
 
 export function LoginPage({ nextPath }: { nextPath: string }) {
   const c = useCopy()
@@ -16,19 +19,17 @@ export function LoginPage({ nextPath }: { nextPath: string }) {
       submitLabel={c.signIn}
       nextPath={nextPath}
       withEmail
+      switchTo={{
+        prompt: c.loginNoAccount,
+        label: c.signUp,
+        href: withNextPath('/register', nextPath),
+      }}
       submit={({ email, password }) => signIn({ email, password })}
     >
       <p>
-        {c.loginNoAccount}{' '}
-        <Link href={withNextPath('/register', nextPath)} className="aib-link">
-          {c.signUp}
+        <Link href={FORGOT_PASSWORD_PATH} className="aib-link">
+          {c.loginForgot}
         </Link>
-      </p>
-      <p>
-        {c.loginForgot}{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="aib-link">
-          {SUPPORT_EMAIL}
-        </a>
       </p>
     </AuthForm>
   )

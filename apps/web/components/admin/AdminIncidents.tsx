@@ -20,7 +20,6 @@ import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import { formatTs } from '@/lib/storage'
 import type { PageQuery } from '@/lib/use-paged-list'
-import { cn } from '@/lib/utils'
 
 type Managed = { incident: AdminIncident; reload: () => void }
 
@@ -100,34 +99,20 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
   )
 
   return (
-    <div className="flex flex-col gap-3">
-      <div
-        role="group"
-        aria-label={c.adminFilter}
-        className="flex flex-wrap gap-1"
-      >
-        {ADMIN_INCIDENT_FILTERS.map(option => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={filter === option}
-            onClick={() => setFilter(option)}
-            className={cn(
-              'aib-tool-btn',
-              filter === option
-                ? 'bg-aib-surface-muted dark:bg-aib-surface-muted-dark'
-                : 'aib-tool-btn-idle'
-            )}
-          >
-            {c.adminFilters[option]}
-          </button>
-        ))}
-      </div>
+    <>
       <AdminTable
-        key={filter}
         columns={columns}
         actions={[deleteSelected]}
         searchLabel={c.adminSearchIncidents}
+        filter={{
+          label: c.adminFilter,
+          value: filter,
+          options: ADMIN_INCIDENT_FILTERS.map(value => ({
+            value,
+            label: c.adminFilters[value],
+          })),
+          onChange: setFilter,
+        }}
         itemName={incident => incident.title}
         load={load}
         onChanged={onChanged}
@@ -144,6 +129,6 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
           }}
         />
       ) : null}
-    </div>
+    </>
   )
 }

@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
 import { registerAccount } from '@/lib/account-api'
 import { useCopy, useLocale } from '@/components/LocaleProvider'
@@ -21,6 +20,11 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
       withName
       withEmail
       choosesPassword
+      switchTo={{
+        prompt: c.registerHasAccount,
+        label: c.signIn,
+        href: withNextPath('/login', nextPath),
+      }}
       submit={registerAccount}
     >
       <p>
@@ -43,12 +47,6 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
           {c.privacy}
         </a>
         .
-      </p>
-      <p>
-        {c.registerHasAccount}{' '}
-        <Link href={withNextPath('/login', nextPath)} className="aib-link">
-          {c.signIn}
-        </Link>
       </p>
     </AuthForm>
   )

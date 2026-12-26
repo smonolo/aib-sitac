@@ -27,6 +27,13 @@ export function signIn(credentials: Credentials): Promise<Account> {
   return sessionRequest('/account/login', { method: 'POST', body: credentials })
 }
 
+export async function requestPassword(email: string): Promise<void> {
+  await sessionRequest('/account/password-request', {
+    method: 'POST',
+    body: { email },
+  })
+}
+
 export function setPasswordWithLink(
   token: string,
   password: string

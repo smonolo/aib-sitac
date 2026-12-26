@@ -20,7 +20,6 @@ import {
   summarizeMarkEvents,
   translateGeometry,
   type LonLat,
-  type MarkAction,
   type SitacEvent,
   type SitacFeature,
   type SitacGeometry,
@@ -44,7 +43,9 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Slider } from '@/components/ui/slider'
 import { errorMessage } from '@/lib/error-message'
+import { downloadText } from '@/lib/download'
 import { mapImageWithStrip } from '@/lib/export-image'
+import { historyLog } from '@/lib/history-log'
 import {
   appendEvent,
   eventsStreamUrl,
@@ -52,7 +53,12 @@ import {
   isPassphraseError,
   listEvents,
 } from '@/lib/api'
-import { drawHintForGeometry, geometryKindLabel, type Copy } from '@/lib/i18n'
+import {
+  actionLabels,
+  drawHintForGeometry,
+  geometryKindLabel,
+  type Copy,
+} from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import { BASEMAP_STYLE, currentBasemapTone } from '@/lib/map-basemap'
 import {
@@ -107,15 +113,6 @@ const TACTICAL_SYMBOLS = SYMBOL_CATALOG.filter(s => !isAnnotationSymbol(s.id))
 function primaryFontFamily(): string {
   const [first = ''] = getComputedStyle(document.body).fontFamily.split(',')
   return first.replace(/["']/g, '').trim()
-}
-
-function actionLabels(c: Copy): Record<MarkAction, string> {
-  return {
-    add: c.timelineAdded,
-    move: c.timelineMoved,
-    edit: c.timelineEdited,
-    remove: c.timelineRemoved,
-  }
 }
 
 function setMapLabels(map: MapLibreMap, c: Copy): void {
@@ -971,15 +968,20 @@ export function SitacMap({
   }, [mapReady, moveMode, selectedId])
 
   const exportGeoJson = () => {
-    const blob = new Blob(
-      [JSON.stringify(featuresToGeoJson(features), null, 2)],
-      { type: 'application/geo+json' }
+    downloadText(
+      `sitac-${incident.id}.geojson`,
+      JSON.stringify(featuresToGeoJson(features), null, 2),
+      'application/geo+json'
     )
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `sitac-${incident.id}.geojson`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    setExportOpen(false)
+  }
+
+  const exportHistory = () => {
+    downloadText(
+      `sitac-${incident.id}-log.txt`,
+      historyLog(c, incident.title, markSummaries, new Date().toISOString()),
+      'text/plain;charset=utf-8'
+    )
     setExportOpen(false)
   }
 
@@ -1716,11 +1718,13 @@ export function SitacMap({
         <ExportDialog
           open={exportOpen && !locked}
           busy={exportBusy}
+          hasHistory={markEvents.length > 0}
           onClose={() => {
             if (!exportBusy) setExportOpen(false)
           }}
           onExportGeoJson={exportGeoJson}
           onExportPng={() => void exportPng()}
+          onExportHistory={exportHistory}
         />
         <UnlockPassphraseDialog
           open={locked}

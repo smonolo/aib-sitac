@@ -8,7 +8,11 @@ import {
   FULL_NAME_MAX_LENGTH,
   type Account,
 } from '@aib-sitac/core'
-import { PageHeading, PageShell } from '@/components/layout/PageShell'
+import { PageHeading } from '@/components/layout/PageShell'
+import {
+  SplitShell,
+  type SplitShellSwitch,
+} from '@/components/layout/SplitShell'
 import { useSession } from '@/components/SessionProvider'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -24,6 +28,7 @@ type Props = {
   withEmail?: boolean
   choosesPassword?: boolean
   replacesSession?: boolean
+  switchTo?: SplitShellSwitch
   submit: (credentials: {
     fullName: string
     email: string
@@ -41,6 +46,7 @@ export function AuthForm({
   withEmail = false,
   choosesPassword = false,
   replacesSession = false,
+  switchTo,
   submit,
   children,
 }: Props) {
@@ -78,11 +84,11 @@ export function AuthForm({
   }
 
   return (
-    <PageShell>
+    <SplitShell switchTo={switchTo}>
       <PageHeading title={title} lead={lead} />
       <form
         onSubmit={e => void onSubmit(e)}
-        className="mt-6 flex max-w-sm flex-col gap-4"
+        className="mt-6 flex flex-col gap-4"
       >
         {withName ? (
           <Field
@@ -129,11 +135,7 @@ export function AuthForm({
             {error}
           </p>
         ) : null}
-        <Button
-          type="submit"
-          className="sm:self-start"
-          disabled={busy || alreadySignedIn}
-        >
+        <Button type="submit" disabled={busy || alreadySignedIn}>
           {busy ? c.loading : submitLabel}
         </Button>
         {children ? (
@@ -142,6 +144,6 @@ export function AuthForm({
           </div>
         ) : null}
       </form>
-    </PageShell>
+    </SplitShell>
   )
 }

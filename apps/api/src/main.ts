@@ -4,6 +4,7 @@ import { config as loadEnv } from 'dotenv'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { json } from 'express'
+import { warnIfAlertsAreOff } from './common/discord'
 import { CORS_ORIGINS } from './common/origins'
 import { AppModule } from './module'
 import {
@@ -16,6 +17,7 @@ loadEnv({ path: resolve(__dirname, '../../../.env') })
 const JSON_BODY_LIMIT = '32kb'
 
 async function bootstrap() {
+  warnIfAlertsAreOff()
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
     forceCloseConnections: true,

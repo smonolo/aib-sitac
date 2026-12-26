@@ -21,6 +21,7 @@ import {
   normalizePassphraseHeader,
   tooManyRequests,
 } from '../common/security'
+import { reportMarkChange } from '../common/abuse-alerts'
 import { clientIp } from '../common/client-ip'
 import {
   appendEventSchema,
@@ -94,16 +95,19 @@ export class EventsController {
     if (!appendDailyLimiter.check(ip)) throw tooManyRequests()
 
     const user = await this.accounts.currentUser(req)
-    return this.events.append(
+    const actorLabel = user?.fullName ?? parsed.data.actorLabel ?? null
+    const event = await this.events.append(
       id,
       normalizePassphraseHeader(passphraseHeader),
       {
         op: parsed.data.op,
         payload: parsed.data.payload,
-        actorLabel: user?.fullName ?? parsed.data.actorLabel,
+        actorLabel,
       },
       ip
     )
+    reportMarkChange(ip, id, actorLabel)
+    return event
   }
 
   @Sse('stream')

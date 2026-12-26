@@ -74,6 +74,15 @@ describe('PageShell', () => {
     expect(link).toHaveAttribute('href', '/admin')
   })
 
+  test('the footer logo links to the OpenAIB site', async () => {
+    renderShell(null)
+    await screen.findByRole('link', { name: 'Accedi' })
+    expect(screen.getByRole('link', { name: /^OpenAIB/ })).toHaveAttribute(
+      'href',
+      'https://aib.smnl.dev'
+    )
+  })
+
   test('switches language at once and remembers it', async () => {
     const user = userEvent.setup()
     renderShell(null)

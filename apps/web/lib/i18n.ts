@@ -1,3 +1,4 @@
+import type { MarkAction } from '@aib-sitac/core'
 import { en } from './copy/en'
 import { it } from './copy/it'
 import { parseLocale, type Locale } from './locale'
@@ -53,4 +54,13 @@ export function drawHintForGeometry(
 
 export function formatPageOf(copy: Copy, page: number, total: number): string {
   return formatTemplate(copy.incidentsPageOf, { page, total })
+}
+
+export function actionLabels(c: Copy): Record<MarkAction, string> {
+  return {
+    add: c.timelineAdded,
+    move: c.timelineMoved,
+    edit: c.timelineEdited,
+    remove: c.timelineRemoved,
+  }
 }

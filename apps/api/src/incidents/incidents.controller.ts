@@ -21,6 +21,7 @@ import {
   normalizePassphraseHeader,
   tooManyRequests,
 } from '../common/security'
+import { reportRoomCreated } from '../common/abuse-alerts'
 import { clientIp } from '../common/client-ip'
 import {
   listQuerySchema,
@@ -90,7 +91,9 @@ export class IncidentsController {
     if (!createHourlyLimiter.check(ip) || !createDailyLimiter.check(ip)) {
       throw tooManyRequests()
     }
-    return this.incidents.create(parsed.data, owner)
+    const room = await this.incidents.create(parsed.data, owner)
+    reportRoomCreated(ip, owner, room)
+    return room
   }
 
   @Get()

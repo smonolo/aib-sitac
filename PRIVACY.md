@@ -11,8 +11,9 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 - Incident metadata and the append-only event log (marks) are stored in a **PostgreSQL database** operated for this product when you create or join a room.
 - The **home interventi list** (and the list API) is **public**: each room includes title, creation date (`Europe/Rome`), the creator's name (`createdBy`), and whether it is password-protected. Map center/zoom for protected rooms are **not** exposed on the list (only after unlock). Opening a room and seeing map marks still requires the link and, if set, the password.
 - To prevent abuse, the API keeps visitors' IP addresses in memory for about a day to count requests. They are not written to the database.
+- Some alerts reach the service operator through **Discord**, an external service: requests for a new password and sign-ups that look suspicious (full name and email), and unusually fast creation of accounts (full name and email), rooms or marks (author name, room title and link). They never contain passwords or IP addresses.
 - Rooms do not expire: they stay until the room or its account is deleted.
-- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the creation and last sign-in dates. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is not used to send messages. The service operator can see the email, name and rooms of accounts, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
+- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the creation and last sign-in dates. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
 - Deleting an account from its settings also deletes all its rooms. Marks added to other people's rooms stay, with the name used at the time.
 - **No analytics SDK** is included by default.
 - Without an account, the name you type on the map is stored in browser `localStorage`. When you add, move, edit or remove a mark, that name, or your account's full name, is copied onto the event in the room timeline.
@@ -34,6 +35,7 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 | Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`         | Let the creator save the room to an account                                                 |
 | Account: full name, email, password hash, dates                                               | Database                       | Sign in, manage your rooms, sign your marks                                                 |
 | Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in    | Stay signed in                                                                              |
+| Alerts to the operator: name, email or room title and link                                    | Discord                        | Answer password requests, notice abuse                                                      |
 | Visitor IP address                                                                            | API memory only                | Limit abuse                                                                                 |
 | Theme preference (system / light / dark)                                                      | Browser `localStorage`         | Remember UI theme                                                                           |
 | Chosen language (cookie, one year)                                                            | Browser, only if you change it | Show the app in that language                                                               |
@@ -51,7 +53,7 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 
 ## Sharing & exports
 
-GeoJSON / PNG exports and shared links leave the app under the rules of the tools you use next (chat, email, files).
+GeoJSON, PNG and mark history (TXT) exports and shared links leave the app under the rules of the tools you use next (chat, email, files). The mark history contains every change since the room was created, including removed marks, with its time, position, note and the name of whoever made it.
 
 ## Contact
 

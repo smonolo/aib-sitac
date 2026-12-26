@@ -11,5 +11,3 @@ export function marketingUrls(locale: Locale) {
     terms: `${brand}/sitac/terms`,
   }
 }
-
-export const SUPPORT_EMAIL = 'stefano@smnl.dev'

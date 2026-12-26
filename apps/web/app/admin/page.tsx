@@ -16,10 +16,16 @@ import { cn } from '@/lib/utils'
 
 type Tab = 'incidents' | 'users'
 
-function megabytes(bytes: number, numberFormat: string): string {
-  return (bytes / 1024 / 1024).toLocaleString(numberFormat, {
+const MEGABYTE = 1024 * 1024
+
+function formatSize(bytes: number, numberFormat: string): string {
+  if (bytes < MEGABYTE) {
+    return `${Math.ceil(bytes / 1024).toLocaleString(numberFormat)} kB`
+  }
+  const megabytes = (bytes / MEGABYTE).toLocaleString(numberFormat, {
     maximumFractionDigits: 1,
   })
+  return `${megabytes} MB`
 }
 
 export default function AdminPage() {
@@ -72,8 +78,8 @@ export default function AdminPage() {
     {
       label: c.adminStorage,
       value: formatTemplate(c.adminStorageOf, {
-        used: megabytes(overview.storageBytes, numberFormat),
-        total: megabytes(overview.storageLimitBytes, numberFormat),
+        used: formatSize(overview.storageBytes, numberFormat),
+        total: formatSize(overview.storageLimitBytes, numberFormat),
       }),
     },
   ]
