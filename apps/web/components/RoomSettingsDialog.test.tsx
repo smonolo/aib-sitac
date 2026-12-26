@@ -19,6 +19,7 @@ const account = {
   id: 'u1',
   email: 'sala@example.com',
   fullName: null,
+  isAdmin: false,
   createdAt: '2026-10-01T10:00:00.000Z',
 }
 

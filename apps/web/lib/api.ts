@@ -33,6 +33,7 @@ export function isTooManyRequestsError(err: unknown): boolean {
 
 function apiBase(): string {
   if (typeof window !== 'undefined') {
+    if (process.env.NODE_ENV === 'development') return ''
     return process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
   }
   return (

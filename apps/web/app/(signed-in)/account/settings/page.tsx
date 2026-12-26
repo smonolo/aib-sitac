@@ -1,235 +1,141 @@
 'use client'
 
-import { useState } from 'react'
-import {
-  ACCOUNT_PASSWORD_MAX_LENGTH,
-  ACCOUNT_PASSWORD_MIN_LENGTH,
-  FULL_NAME_MAX_LENGTH,
-} from '@aib-sitac/core'
-import { SettingsSection } from '@/components/account/SettingsSection'
+import { useState, type ReactNode } from 'react'
+import { ActorDialog } from '@/components/ActorDialog'
+import { ChangePasswordDialog } from '@/components/account/ChangePasswordDialog'
+import { DeleteAccountDialog } from '@/components/account/DeleteAccountDialog'
 import { PageHeading } from '@/components/layout/PageShell'
-import { useSession } from '@/components/SessionProvider'
-import { AppDialog } from '@/components/ui/app-dialog'
-import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
-import {
-  changePassword,
-  deleteAccount,
-  renameAccount,
-  signOut,
-} from '@/lib/account-api'
-import {
-  accountErrorMessage,
-  passwordCheckErrorMessage,
-} from '@/lib/account-error'
-import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
-import { useSubmit } from '@/lib/use-submit'
+import { useSession } from '@/components/SessionProvider'
+import { Button } from '@/components/ui/button'
 
-function leaveAccount() {
-  window.location.replace('/')
-}
+type OpenDialog = 'name' | 'password' | 'delete' | null
 
 export default function SettingsPage() {
   const c = useCopy()
+  const { account } = useSession()
+  const [dialog, setDialog] = useState<OpenDialog>(null)
+  const [passwordChanged, setPasswordChanged] = useState(false)
+  const close = () => setDialog(null)
+  if (!account) return null
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-2xl flex-col gap-8">
       <PageHeading title={c.settingsTitle} />
-      <div>
-        <NameSection />
-        <PasswordSection />
-        <SessionSection />
-        <DeleteSection />
-      </div>
+      <section aria-labelledby="profile-title" className="flex flex-col gap-3">
+        <h2
+          id="profile-title"
+          className="text-[1.0625rem] font-semibold tracking-[-0.02em]"
+        >
+          {c.settingsProfile}
+        </h2>
+        <dl className="divide-y divide-aib-border rounded-aib bg-aib-surface px-4 sm:px-5 dark:divide-aib-border-dark dark:bg-aib-surface-dark">
+          <ProfileRow
+            label={c.settingsName}
+            value={account.fullName ?? '—'}
+            hint={c.settingsNameHint}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`${c.settingsEdit}: ${c.settingsName}`}
+                onClick={() => setDialog('name')}
+              >
+                {c.settingsEdit}
+              </Button>
+            }
+          />
+          <ProfileRow label={c.emailLabel} value={account.email} />
+          <ProfileRow
+            label={c.settingsPassword}
+            value={
+              <>
+                <span aria-hidden>••••••••••</span>
+                <span className="sr-only">{c.settingsPasswordSet}</span>
+              </>
+            }
+            status={passwordChanged ? c.settingsPasswordChanged : ''}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPasswordChanged(false)
+                  setDialog('password')
+                }}
+              >
+                {c.settingsPasswordSave}
+              </Button>
+            }
+          />
+        </dl>
+      </section>
+      <section
+        aria-labelledby="delete-title"
+        className="flex flex-col items-start gap-3"
+      >
+        <h2
+          id="delete-title"
+          className="text-[1.0625rem] font-semibold tracking-[-0.02em]"
+        >
+          {c.settingsDelete}
+        </h2>
+        <p className="text-[0.875rem] leading-normal text-aib-muted dark:text-aib-muted-dark">
+          {c.settingsDeleteHint}
+        </p>
+        <Button variant="destructive" onClick={() => setDialog('delete')}>
+          {c.settingsDelete}
+        </Button>
+      </section>
+      <ActorDialog open={dialog === 'name'} onClose={close} />
+      <ChangePasswordDialog
+        open={dialog === 'password'}
+        email={account.email}
+        onClose={close}
+        onChanged={() => setPasswordChanged(true)}
+      />
+      <DeleteAccountDialog open={dialog === 'delete'} onClose={close} />
     </div>
   )
 }
 
-function NameSection() {
-  const c = useCopy()
-  const { account, setAccount } = useSession()
-  const savedName = account?.fullName ?? ''
-  const [fullName, setFullName] = useState(savedName)
-  const form = useSubmit(async () => {
-    const updated = await renameAccount(fullName.trim())
-    setAccount(updated)
-    setFullName(updated.fullName ?? '')
-  }, accountErrorMessage)
-  const changed = fullName.trim() !== savedName
-
+function ProfileRow({
+  label,
+  value,
+  hint,
+  status,
+  action,
+}: {
+  label: string
+  value: ReactNode
+  hint?: string
+  status?: string
+  action?: ReactNode
+}) {
   return (
-    <SettingsSection
-      title={c.settingsProfile}
-      hint={c.settingsNameHint}
-      error={form.error}
-      status={form.done && !changed ? c.settingsSaved : null}
-      onSubmit={e => void form.onSubmit(e)}
-    >
-      <Field
-        id="full-name"
-        label={c.settingsName}
-        value={fullName}
-        onChange={e => setFullName(e.target.value)}
-        autoComplete="name"
-        maxLength={FULL_NAME_MAX_LENGTH}
-      />
-      <Button
-        className="sm:self-start"
-        type="submit"
-        disabled={form.busy || !changed || !fullName.trim()}
-      >
-        {c.settingsSave}
-      </Button>
-    </SettingsSection>
-  )
-}
-
-function PasswordSection() {
-  const c = useCopy()
-  const { account } = useSession()
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const form = useSubmit(async () => {
-    await changePassword(current, next)
-    setCurrent('')
-    setNext('')
-  }, passwordCheckErrorMessage)
-
-  return (
-    <SettingsSection
-      title={c.settingsPassword}
-      hint={c.settingsPasswordHint}
-      error={form.error}
-      status={form.done && !current && !next ? c.settingsSaved : null}
-      onSubmit={e => void form.onSubmit(e)}
-    >
-      <input
-        type="email"
-        autoComplete="username"
-        value={account?.email ?? ''}
-        readOnly
-        hidden
-      />
-      <Field
-        id="current-password"
-        type="password"
-        label={c.settingsCurrentPassword}
-        value={current}
-        onChange={e => setCurrent(e.target.value)}
-        autoComplete="current-password"
-        maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
-        required
-      />
-      <Field
-        id="new-password"
-        type="password"
-        label={c.newPasswordLabel}
-        hint={c.accountPasswordHint}
-        value={next}
-        onChange={e => setNext(e.target.value)}
-        autoComplete="new-password"
-        minLength={ACCOUNT_PASSWORD_MIN_LENGTH}
-        maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
-        required
-      />
-      <Button
-        className="sm:self-start"
-        type="submit"
-        disabled={form.busy || !current || !next}
-      >
-        {c.settingsPasswordSave}
-      </Button>
-    </SettingsSection>
-  )
-}
-
-function SessionSection() {
-  const c = useCopy()
-  const { account } = useSession()
-  const form = useSubmit(async () => {
-    await signOut()
-    leaveAccount()
-  }, accountErrorMessage)
-
-  return (
-    <SettingsSection
-      title={c.settingsSession}
-      hint={formatTemplate(c.settingsSignedInAs, {
-        email: account?.email ?? '',
-      })}
-      error={form.error}
-      onSubmit={e => void form.onSubmit(e)}
-    >
-      <Button
-        className="sm:self-start"
-        type="submit"
-        variant="secondary"
-        disabled={form.busy}
-      >
-        {c.signOut}
-      </Button>
-    </SettingsSection>
-  )
-}
-
-function DeleteSection() {
-  const c = useCopy()
-  const [open, setOpen] = useState(false)
-  const [password, setPassword] = useState('')
-  const form = useSubmit(async () => {
-    await deleteAccount(password)
-    leaveAccount()
-  }, passwordCheckErrorMessage)
-
-  return (
-    <>
-      <SettingsSection
-        title={c.settingsDelete}
-        hint={c.settingsDeleteHint}
-        onSubmit={e => {
-          e.preventDefault()
-          setPassword('')
-          setOpen(true)
-        }}
-      >
-        <Button className="sm:self-start" type="submit" variant="destructive">
-          {c.settingsDelete}
-        </Button>
-      </SettingsSection>
-      <AppDialog
-        open={open}
-        title={c.settingsDelete}
-        closeLabel={c.cancel}
-        busy={form.busy}
-        onClose={() => setOpen(false)}
-        onSubmit={e => void form.onSubmit(e)}
-      >
-        <p className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
-          {c.settingsDeleteHint}
-        </p>
-        <Field
-          id="delete-password"
-          type="password"
-          label={c.settingsDeletePassword}
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          autoComplete="current-password"
-          maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
-          required
-        />
-        {form.error ? (
-          <p className="aib-error" role="alert">
-            {form.error}
-          </p>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+      <div className="min-w-0 flex-1 basis-48">
+        <dt className="text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
+          {label}
+        </dt>
+        <dd className="mt-0.5 text-[0.9375rem] font-semibold wrap-anywhere">
+          {value}
+        </dd>
+        {hint ? (
+          <dd className="mt-1 text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
+            {hint}
+          </dd>
         ) : null}
-        <Button
-          type="submit"
-          variant="destructive"
-          disabled={form.busy || !password}
-        >
-          {c.settingsDeleteConfirm}
-        </Button>
-      </AppDialog>
-    </>
+        {status === undefined ? null : (
+          <dd
+            role="status"
+            className="mt-1 text-[0.8125rem] leading-snug empty:hidden"
+          >
+            {status}
+          </dd>
+        )}
+      </div>
+      {action ? <dd className="shrink-0">{action}</dd> : null}
+    </div>
   )
 }

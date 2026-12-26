@@ -9,7 +9,11 @@ import { Input } from '@/components/ui/input'
 import { accountErrorMessage } from '@/lib/account-error'
 import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
-import { usePagedList, type PageQuery } from '@/lib/use-paged-list'
+import {
+  useLocalPosition,
+  usePagedList,
+  type PageQuery,
+} from '@/lib/use-paged-list'
 
 const PAGE_SIZE = 50
 
@@ -43,7 +47,7 @@ export function AdminTable<T extends { id: string }>({
   onChanged,
 }: Props<T>) {
   const c = useCopy()
-  const list = usePagedList(load, PAGE_SIZE)
+  const list = usePagedList(load, PAGE_SIZE, useLocalPosition())
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [pending, setPending] = useState<AdminBatchAction | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -175,7 +179,7 @@ export function AdminTable<T extends { id: string }>({
       <Pagination
         page={list.page}
         totalPages={list.totalPages}
-        disabled={list.loading}
+        range={list.range}
         onChange={list.setPage}
       />
       <ConfirmDialog

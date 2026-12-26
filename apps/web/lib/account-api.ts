@@ -41,6 +41,10 @@ export async function signOut(): Promise<void> {
   await sessionRequest('/account/logout', { method: 'POST' })
 }
 
+export function leaveAccount(): void {
+  window.location.replace('/')
+}
+
 export function renameAccount(fullName: string): Promise<Account> {
   return sessionRequest('/account', { method: 'PATCH', body: { fullName } })
 }

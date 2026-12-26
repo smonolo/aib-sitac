@@ -45,6 +45,7 @@ export function accountFromRow(row: UserRow): Account {
     id: row.id,
     email: row.email,
     fullName: row.fullName,
+    isAdmin: isAdmin(row),
     createdAt: row.createdAt.toISOString(),
   }
 }

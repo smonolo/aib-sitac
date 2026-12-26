@@ -3,12 +3,14 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { AccountMenu } from '@/components/account/AccountMenu'
 import { BrandTitle } from '@/components/BrandTitle'
 import { DocumentTitle } from '@/components/DocumentTitle'
 import { AppIcon } from '@/components/icons/app-icon'
 import { Ridge } from '@/components/layout/Ridge'
+import { LanguageSelect } from '@/components/LanguageSelect'
 import { useCopy, useLocale } from '@/components/LocaleProvider'
-import { Preferences } from '@/components/Preferences'
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { useSession } from '@/components/SessionProvider'
 import { marketingUrls } from '@/lib/marketing'
 import { withNextPath } from '@/lib/next-path'
@@ -43,26 +45,23 @@ export function PageShell({ children }: { children: ReactNode }) {
         >
           <Link
             href="/"
-            className="mr-3 flex min-h-11 shrink-0 items-center rounded-aib-sm"
+            className="flex min-h-11 shrink-0 items-center rounded-aib-sm"
             aria-label={c.homeAria}
           >
             <BrandTitle />
           </Link>
-          <MainNav className="hidden md:flex" />
-          <div className="-mr-2.5 ml-auto flex min-w-0">
+          <MainNav className="ml-3 hidden shrink-0 md:flex" />
+          <div className="-mr-1.5 ml-auto flex min-w-0 items-center sm:-mr-2.5">
             {account ? (
-              <HeaderLink
-                href="/account/settings"
-                current={pathname === '/account/settings'}
-              >
-                <AppIcon name="user" size={16} strokeWidth={1.75} />
-                <span className="max-w-40 truncate sm:max-w-60">
-                  {account.fullName ?? c.settingsTitle}
-                </span>
-              </HeaderLink>
+              <AccountMenu account={account} />
             ) : loading || AUTH_PATHS.includes(pathname) ? null : (
               <HeaderLink href={withNextPath('/login', pathname)} current>
-                <AppIcon name="user" size={16} strokeWidth={1.75} />
+                <AppIcon
+                  name="user"
+                  size={18}
+                  strokeWidth={1.75}
+                  className="hidden sm:block"
+                />
                 {c.signIn}
               </HeaderLink>
             )}
@@ -70,7 +69,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         </div>
         {account ? (
           <div className={cn(SHELL_CLASS, 'pb-1 md:hidden')}>
-            <MainNav className="-ml-2.5 flex" />
+            <MainNav className="-ml-2.5 flex flex-wrap" />
           </div>
         ) : null}
       </header>
@@ -131,8 +130,13 @@ function PageFooter() {
             ))}
           </nav>
         </div>
-        <div className="flex flex-col gap-4 min-[480px]:flex-row">
-          <Preferences />
+        <div
+          role="group"
+          aria-label={c.preferences}
+          className="-mx-1.5 flex shrink-0 items-center sm:-mx-2.5"
+        >
+          <LanguageSelect />
+          <ThemeSelect />
         </div>
       </div>
     </footer>
@@ -172,6 +176,7 @@ function MainNav({ className }: { className: string }) {
   const links = [
     { href: '/', label: c.incidentsTitle },
     ...(account ? [{ href: '/account', label: c.accountIncidents }] : []),
+    ...(account?.isAdmin ? [{ href: '/admin', label: c.adminIsAdmin }] : []),
   ]
   return (
     <nav aria-label={c.mainNav} className={className}>

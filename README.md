@@ -16,15 +16,15 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 
 ## Features (v1)
 
-- Create an **intervento** room (optional password); open rooms from the home page, a public list (title search + pagination); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
-- **Accounts** (full name, email, password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; **Impostazioni** sets the full name, changes the password, signs out or deletes the account with all its rooms
+- Create an **intervento** room (optional password); open rooms from the home page, a public list (title search + pagination, both kept in the address); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
+- **Accounts** (full name, email, password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; the account menu in the header (your name) opens **Impostazioni** or signs out; **Impostazioni** shows the profile, with dialogs to change the full name or the password and to delete the account with all its rooms
 - Anyone with the link can draw without an account, after typing a name. Rooms made before accounts were required can be saved to one from the browser that created them
 - Rooms open framed on their current marks (or on the marks of the shared `?step=N`); rooms without marks open on the center saved at creation
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
 - **Cursore** mode to select marks; **Sposta** to drag-reposition then **Termina** (live only); **Modifica** to edit text-mark labels; draw **Freccia** / **Forma** / **Testo** (plus tactical symbols); soft-delete via tombstone events
 - **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the account name, or the name a guest typed, recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
-- Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name + **Lingua e tema**; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
-- **Italian and English**, **light and dark** (both follow the browser by default; change them in the page footer, or from **Lingua e tema** in the map sidebar)
+- Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name + language and theme menus; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
+- **Italian and English**, **light and dark** (both follow the browser by default; change them from the menus in the page footer or at the bottom of the map sidebar)
 - Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map)
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
 - Website first (`apps/web`); Nest API (`apps/api`); shared domain (`packages/core`); mobile slot reserved (`apps/mobile`)
@@ -56,7 +56,7 @@ All config is the root `.env` (gitignored). Each app has its own Dockerfile (`ap
 ```bash
 docker compose up -d db    # Postgres
 npm run dev:api            # Nest on the host
-npm run dev:web            # Next on the host
+npm run dev:web            # Next on the host, forwards /api to NEXT_PUBLIC_API_URL
 
 npm run docker:up          # or run db + api + web all in Docker
 npm run docker:down
@@ -105,7 +105,7 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 
 ## Accounts and admin
 
-`/admin` is not linked anywhere and looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches. It never shows the contents of a protected room.
+Admins see an **Admin** link in the header. `/admin` looks like a missing page to everyone else. It shows users, rooms and storage, and deletes users or rooms in batches. It never shows the contents of a protected room.
 
 An admin needs an email listed in `ADMIN_EMAILS` (comma-separated, in `.env`) **and** an account confirmed with a link created on the server. Listing an email is not enough, because the app does not verify emails at sign-up. Those emails cannot be registered from the app.
 

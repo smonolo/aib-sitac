@@ -1,4 +1,5 @@
 import type { Request } from 'express'
+import { accountFromRow } from '../src/accounts/accounts.service'
 import { isAdmin } from '../src/accounts/admin-emails'
 import { readSessionCookie } from '../src/accounts/session-cookie'
 import {
@@ -29,6 +30,22 @@ describe('isAdmin', () => {
       false
     )
   })
+})
+
+test('the app learns whether an account is an admin from the server', () => {
+  process.env.ADMIN_EMAILS = 'capo@example.com'
+  const row = {
+    id: 'u1',
+    email: 'capo@example.com',
+    fullName: null,
+    passwordHash: 'hash',
+    emailVerifiedAt: new Date(),
+    lastLoginAt: null,
+    createdAt: new Date(),
+  }
+  expect(accountFromRow(row).isAdmin).toBe(true)
+  expect(accountFromRow({ ...row, emailVerifiedAt: null }).isAdmin).toBe(false)
+  delete process.env.ADMIN_EMAILS
 })
 
 describe('session cookie', () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import type {
   ListIncidentsQuery,
@@ -15,7 +15,12 @@ import { Input } from '@/components/ui/input'
 import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import { formatTs } from '@/lib/storage'
-import { usePagedList } from '@/lib/use-paged-list'
+import {
+  SEARCH_MAX_LENGTH,
+  usePagedList,
+  useUrlPosition,
+} from '@/lib/use-paged-list'
+import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 20
 
@@ -33,7 +38,8 @@ export function IncidentList({
   manageable = false,
 }: Props) {
   const c = useCopy()
-  const list = usePagedList(load, PAGE_SIZE)
+  const list = usePagedList(load, PAGE_SIZE, useUrlPosition())
+  const sectionRef = useRef<HTMLElement>(null)
   const [managed, setManaged] = useState<SitacIncident | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -45,17 +51,25 @@ export function IncidentList({
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-label={title}>
+    <section
+      ref={sectionRef}
+      className="flex scroll-mt-4 flex-col gap-3"
+      aria-label={title}
+    >
       <Input
         type="search"
         value={list.search}
         onChange={e => list.setSearch(e.target.value)}
         placeholder={c.incidentsSearch}
         aria-label={c.incidentsSearch}
+        maxLength={SEARCH_MAX_LENGTH}
         className="sm:max-w-72"
       />
-      <div className="overflow-hidden rounded-aib bg-aib-surface dark:bg-aib-surface-dark">
-        {list.loading ? (
+      <div
+        aria-busy={list.loading}
+        className="overflow-hidden rounded-aib bg-aib-surface dark:bg-aib-surface-dark"
+      >
+        {list.loading && list.items.length === 0 ? (
           <p className="p-3 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
             {c.loading}
           </p>
@@ -65,10 +79,15 @@ export function IncidentList({
           </p>
         ) : list.items.length === 0 ? (
           <p className="p-3 text-[0.8125rem] text-aib-muted dark:text-aib-muted-dark">
-            {empty}
+            {list.q ? c.incidentsEmpty : empty}
           </p>
         ) : (
-          <ul className="divide-y divide-aib-border dark:divide-aib-border-dark">
+          <ul
+            className={cn(
+              'divide-y divide-aib-border transition-opacity dark:divide-aib-border-dark',
+              list.loading && 'opacity-50'
+            )}
+          >
             {list.items.map(incident => (
               <li key={incident.id} className="flex items-center">
                 <Link
@@ -119,8 +138,11 @@ export function IncidentList({
       <Pagination
         page={list.page}
         totalPages={list.totalPages}
-        disabled={list.loading}
-        onChange={list.setPage}
+        range={list.error ? null : list.range}
+        onChange={page => {
+          list.setPage(page)
+          sectionRef.current?.scrollIntoView()
+        }}
       />
       {managed ? (
         <RoomSettingsDialog

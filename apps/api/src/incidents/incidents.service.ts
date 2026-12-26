@@ -146,7 +146,7 @@ export class IncidentsService {
       .select()
       .from(incidents)
       .where(where)
-      .orderBy(desc(incidents.createdAt))
+      .orderBy(desc(incidents.createdAt), incidents.id)
       .limit(window.pageSize)
       .offset(offset)
     return {

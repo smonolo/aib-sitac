@@ -33,7 +33,7 @@ export function AdminIncidents({ onChanged }: { onChanged: () => void }) {
           <Link
             href={`/i/${incident.id}`}
             prefetch={false}
-            className="aib-link truncate font-semibold"
+            className="aib-link truncate font-semibold pointer-coarse:-my-2 pointer-coarse:py-3"
           >
             {incident.title}
           </Link>

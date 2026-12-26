@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },
   transpilePackages: ['@aib-sitac/core'],
+  async rewrites() {
+    return isDevelopment
+      ? [{ source: '/api/:path*', destination: `${API_ORIGIN}/api/:path*` }]
+      : []
+  },
   async redirects() {
     return [
       {

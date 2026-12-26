@@ -36,7 +36,8 @@ import { AppIcon } from '@/components/icons/app-icon'
 import { MarkInfoDialog } from '@/components/MarkInfoDialog'
 import { RoomSettingsDialog } from '@/components/RoomSettingsDialog'
 import { TextMarkDialog } from '@/components/TextMarkDialog'
-import { PreferencesDialog } from '@/components/PreferencesDialog'
+import { LanguageSelect } from '@/components/LanguageSelect'
+import { ThemeSelect } from '@/components/ThemeSelect'
 import { UnlockPassphraseDialog } from '@/components/UnlockPassphraseDialog'
 import { useSession } from '@/components/SessionProvider'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -212,7 +213,6 @@ export function SitacMap({
   const accountRef = useRef(account)
   accountRef.current = account
   const [menuOpen, setMenuOpen] = useState(false)
-  const [preferencesOpen, setPreferencesOpen] = useState(false)
   const menuCloseRef = useRef<HTMLButtonElement>(null)
   const menuOpenRef = useRef<HTMLButtonElement>(null)
   const actorWaitersRef = useRef<Array<(name: string | null) => void>>([])
@@ -1105,7 +1105,6 @@ export function SitacMap({
     settingsOpen ||
     actorOpen ||
     aboutOpen ||
-    preferencesOpen ||
     exportOpen ||
     markInfoOpen ||
     deleteConfirmOpen ||
@@ -1116,6 +1115,9 @@ export function SitacMap({
     if (dialogOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      if (e.target instanceof Element && e.target.closest('[role="menu"]')) {
+        return
+      }
       if (menuOpen) setMenuOpen(false)
       else if (moveMode) cancelMove()
       else if (drawing) cancelDraw()
@@ -1317,13 +1319,14 @@ export function SitacMap({
                 </span>
               </Button>
             )}
-            <IconButton
+            <div
+              role="group"
               aria-label={c.preferences}
-              title={c.preferences}
-              onClick={() => setPreferencesOpen(true)}
+              className="flex shrink-0 items-center"
             >
-              <AppIcon name="globe" size={18} />
-            </IconButton>
+              <LanguageSelect compact />
+              <ThemeSelect />
+            </div>
           </div>
         </div>
       </aside>
@@ -1710,10 +1713,6 @@ export function SitacMap({
           }}
         />
         <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
-        <PreferencesDialog
-          open={preferencesOpen}
-          onClose={() => setPreferencesOpen(false)}
-        />
         <ExportDialog
           open={exportOpen && !locked}
           busy={exportBusy}

@@ -33,10 +33,10 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
 
   useEffect(() => {
     if (!open) return
-    const current = account ? '' : readActor()
+    const current = account ? (account.fullName ?? '') : readActor()
     setError(null)
     setDraft(current)
-    setHasSaved(Boolean(current))
+    setHasSaved(!account && Boolean(current))
   }, [account, open])
 
   const save = async (e: FormEvent) => {
@@ -83,13 +83,15 @@ export function ActorDialog({ open, onClose, onChange }: Props) {
       </p>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="actor-name">{c.actorLabel}</Label>
+        <Label htmlFor="actor-name">
+          {account ? c.settingsName : c.actorLabel}
+        </Label>
         <Input
           ref={inputRef}
           id="actor-name"
           value={draft}
           onChange={e => setDraft(e.target.value)}
-          placeholder={c.actorPlaceholder}
+          placeholder={account ? undefined : c.actorPlaceholder}
           autoComplete="name"
           maxLength={FULL_NAME_MAX_LENGTH}
         />

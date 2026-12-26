@@ -101,6 +101,7 @@ export type Account = {
   id: string
   email: string
   fullName: string | null
+  isAdmin: boolean
   createdAt: string
 }
 
