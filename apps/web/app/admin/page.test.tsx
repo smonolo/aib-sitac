@@ -6,6 +6,7 @@ import {
   listAdminIncidents,
   listAdminUsers,
   updateAdminIncident,
+  updateAdminUser,
 } from '@/lib/admin-api'
 import { ApiError } from '@/lib/api'
 import AdminPage from './page'
@@ -171,6 +172,83 @@ describe('AdminPage', () => {
     )
     expect(listAdminIncidents).not.toHaveBeenCalled()
     window.history.replaceState(null, '', '/')
+  })
+
+  describe('editing a user', () => {
+    const account = {
+      id: 'u1',
+      email: 'mara@example.com',
+      fullName: 'Mara Rossi',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      lastLoginAt: null,
+      incidents: 0,
+      isAdmin: false,
+    }
+
+    async function openDialog(row: typeof account) {
+      jest.mocked(getAdminOverview).mockResolvedValue({
+        users: 1,
+        incidents: 0,
+        unownedIncidents: 0,
+        storageBytes: 1,
+        storageLimitBytes: 2,
+      })
+      jest.mocked(listAdminUsers).mockResolvedValue({
+        items: [row],
+        page: 1,
+        pageSize: 50,
+        total: 1,
+        totalPages: 1,
+      })
+      window.history.replaceState(null, '', '/admin?user=u1')
+      render(<AdminPage />)
+      const user = userEvent.setup()
+      await user.click(
+        await screen.findByRole('button', { name: `Gestisci ${row.email}` })
+      )
+      return user
+    }
+
+    afterEach(() => window.history.replaceState(null, '', '/'))
+
+    test('sends only what changed, and explains a taken email', async () => {
+      jest
+        .mocked(updateAdminUser)
+        .mockRejectedValueOnce(new ApiError('Email not available', 409))
+        .mockResolvedValueOnce()
+      const user = await openDialog(account)
+      const save = await screen.findByRole('button', { name: 'Salva' })
+      expect(save).toBeDisabled()
+      const email = screen.getByLabelText('Email')
+      await user.clear(email)
+      await user.type(email, 'nuova@example.com')
+      await user.click(save)
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Questa email ha già un account o è riservata.'
+      )
+      expect(updateAdminUser).toHaveBeenLastCalledWith('u1', {
+        email: 'nuova@example.com',
+      })
+      await user.click(save)
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+
+    test('an admin can be renamed but keeps the email', async () => {
+      jest.mocked(updateAdminUser).mockResolvedValueOnce()
+      const user = await openDialog({ ...account, isAdmin: true })
+      expect(await screen.findByLabelText('Email')).toBeDisabled()
+      const name = screen.getByLabelText('Nome completo')
+      const save = screen.getByRole('button', { name: 'Salva' })
+      await user.clear(name)
+      expect(save).toBeDisabled()
+      await user.type(name, 'Mara Bianchi')
+      await user.click(save)
+      await waitFor(() =>
+        expect(updateAdminUser).toHaveBeenLastCalledWith('u1', {
+          fullName: 'Mara Bianchi',
+        })
+      )
+    })
   })
 
   test('edits only what changed, and explains an unknown account', async () => {

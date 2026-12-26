@@ -25,6 +25,8 @@ import { AccountsService } from '../accounts/accounts.service'
 import { clientIp } from '../common/client-ip'
 import { RateLimiter, tooManyRequests } from '../common/security'
 import {
+  emailSchema,
+  fullNameSchema,
   listQuerySchema,
   parseInput,
   parseUuidParam,
@@ -46,13 +48,14 @@ const updateIncidentSchema = z
   .object({
     title: roomTitleSchema.optional(),
     passphrase: passphraseSchema,
-    ownerEmail: z
-      .string()
-      .trim()
-      .max(254)
-      .pipe(z.email())
-      .nullable()
-      .optional(),
+    ownerEmail: emailSchema.nullable().optional(),
+  })
+  .strict()
+
+const updateUserSchema = z
+  .object({
+    email: emailSchema.optional(),
+    fullName: fullNameSchema.optional(),
   })
   .strict()
 
@@ -105,6 +108,20 @@ export class AdminController {
       ...changes,
       ownerId,
     })
+    return { ok: true }
+  }
+
+  @Patch('users/:id')
+  async updateUser(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Req() req: Request
+  ): Promise<{ ok: true }> {
+    await this.authorize(req)
+    await this.accounts.updateAsAdmin(
+      parseUuidParam(id),
+      parseInput(updateUserSchema, body)
+    )
     return { ok: true }
   }
 

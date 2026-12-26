@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common'
 import { z } from 'zod'
-import { SYMBOL_IDS } from '@aib-sitac/core'
+import { FULL_NAME_MAX_LENGTH, SYMBOL_IDS } from '@aib-sitac/core'
 import { PASSPHRASE_MAX_LENGTH, PASSPHRASE_MIN_LENGTH } from './security'
 
 export const uuidParamSchema = z.string().uuid()
@@ -33,6 +33,8 @@ export const listQuerySchema = z
   })
   .strict()
 
+export const emailSchema = z.string().trim().max(254).pipe(z.email())
+export const fullNameSchema = z.string().trim().min(1).max(FULL_NAME_MAX_LENGTH)
 export const roomTitleSchema = z.string().min(1).max(200)
 export const passphraseSchema = z
   .string()

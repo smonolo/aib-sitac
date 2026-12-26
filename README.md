@@ -118,7 +118,7 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 
 ## Accounts and admin
 
-Admins see an **Admin** link in the header. `/admin` looks like a missing page to everyone else. It shows users, rooms and storage, deletes users or rooms in batches, and edits a room: its title, its password and the account it belongs to. It never shows a password or the contents of a protected room, but an admin who replaces a password can then open that room.
+Admins see an **Admin** link in the header. `/admin` looks like a missing page to everyone else. It shows users, rooms and storage, deletes users or rooms in batches, edits a room (its title, its password and the account it belongs to) and edits a user (full name and email). It never shows a password or the contents of a protected room, but an admin who replaces a password can then open that room.
 
 An admin needs an email listed in `ADMIN_EMAILS` (comma-separated, in `.env`) **and** an account confirmed with a link created on the server. Listing an email is not enough, because the app does not verify emails at sign-up. Those emails cannot be registered from the app.
 
@@ -128,6 +128,8 @@ docker compose exec api node apps/api/dist/users.js link you@example.com   # on 
 ```
 
 The command creates the account if needed and prints a one-time link, valid for 24 hours, to set its password. From `/admin`, **Crea link** does the same for any user.
+
+Changing a user's email in `/admin` marks it as not confirmed and cancels any password link already created. The email of an admin cannot be changed there, and the emails in `ADMIN_EMAILS` cannot be given to another account.
 
 The app sends no email. When someone asks for a new password from the login page, you get a Discord alert: open the account from its link, create the password link in `/admin` and send it yourself, **only to the email of the account**, never to another address or chat.
 

@@ -276,6 +276,13 @@ export const en: Copy = {
   adminEditPasswordHint:
     'Leave empty to keep it unchanged. Anyone with the map open will have to enter the new one.',
   adminEditPasswordRemove: 'Remove the password',
+  adminEditUserTitle: 'Edit user',
+  adminEditNameHint:
+    'It is public. It applies to future incidents and marks, not to existing ones.',
+  adminEditEmailHint:
+    'Used to sign in. If you change it, password links already created stop working.',
+  adminEditEmailLocked: 'The email of an admin cannot be changed here.',
+  adminEditEmailTaken: 'This email already has an account or is reserved.',
   adminPasswordLink: 'Create link',
   adminPasswordLinkTitle: 'New password link',
   adminPasswordLinkBody:

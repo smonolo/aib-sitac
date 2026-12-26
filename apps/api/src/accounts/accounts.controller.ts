@@ -17,7 +17,6 @@ import { z } from 'zod'
 import {
   ACCOUNT_PASSWORD_MAX_LENGTH,
   ACCOUNT_PASSWORD_MIN_LENGTH,
-  FULL_NAME_MAX_LENGTH,
   type Account,
   type ListIncidentsResult,
 } from '@aib-sitac/core'
@@ -29,7 +28,12 @@ import { clientIp } from '../common/client-ip'
 import { canSendAlerts } from '../common/discord'
 import { assertTrustedOrigin } from '../common/origins'
 import { RateLimiter, tooManyRequests } from '../common/security'
-import { listQuerySchema, parseInput } from '../common/validation'
+import {
+  emailSchema,
+  fullNameSchema,
+  listQuerySchema,
+  parseInput,
+} from '../common/validation'
 import type { UserRow } from '../db/index'
 import { IncidentsService } from '../incidents/incidents.service'
 import { AccountsService, accountFromRow } from './accounts.service'
@@ -40,16 +44,19 @@ const newPassword = z
   .string()
   .min(ACCOUNT_PASSWORD_MIN_LENGTH)
   .max(ACCOUNT_PASSWORD_MAX_LENGTH)
-const email = z.string().trim().max(254).pipe(z.email())
-
-const fullName = z.string().trim().min(1).max(FULL_NAME_MAX_LENGTH)
 
 const registerSchema = z
-  .object({ fullName, email, password: newPassword })
+  .object({
+    fullName: fullNameSchema,
+    email: emailSchema,
+    password: newPassword,
+  })
   .strict()
-const loginSchema = z.object({ email, password: existingPassword }).strict()
-const passwordRequestSchema = z.object({ email }).strict()
-const renameSchema = z.object({ fullName }).strict()
+const loginSchema = z
+  .object({ email: emailSchema, password: existingPassword })
+  .strict()
+const passwordRequestSchema = z.object({ email: emailSchema }).strict()
+const renameSchema = z.object({ fullName: fullNameSchema }).strict()
 const changePasswordSchema = z
   .object({ currentPassword: existingPassword, newPassword })
   .strict()

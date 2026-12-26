@@ -46,6 +46,21 @@ export async function updateAdminIncident(
   })
 }
 
+export type AdminUserChanges = {
+  email?: string
+  fullName?: string
+}
+
+export async function updateAdminUser(
+  id: string,
+  changes: AdminUserChanges
+): Promise<void> {
+  await sessionRequest(`/admin/users/${id}`, {
+    method: 'PATCH',
+    body: changes,
+  })
+}
+
 export function deleteAdminIncidents(ids: string[]) {
   return batch('incidents/delete', ids)
 }

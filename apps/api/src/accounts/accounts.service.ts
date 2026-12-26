@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -159,6 +160,36 @@ export class AccountsService {
       .returning()
     if (!row) throw new UnauthorizedException('Sign in required')
     return row
+  }
+
+  async updateAsAdmin(
+    userId: string,
+    input: { email?: string; fullName?: string }
+  ): Promise<void> {
+    const [user] = await getDb()
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+    if (!user) throw new NotFoundException('User not found')
+    const email = normalizeEmail(input.email ?? user.email)
+    const fullName = input.fullName ?? user.fullName
+    if (email === user.email) {
+      await getDb().update(users).set({ fullName }).where(eq(users.id, userId))
+      return
+    }
+    if (isAdmin(user)) {
+      throw new ForbiddenException('The email of an admin cannot be changed')
+    }
+    if (adminEmails().includes(email) || (await this.findByEmail(email))) {
+      throw new ConflictException('Email not available')
+    }
+    await getDb().transaction(async tx => {
+      await tx.delete(passwordLinks).where(eq(passwordLinks.userId, userId))
+      await tx
+        .update(users)
+        .set({ email, fullName, emailVerifiedAt: null })
+        .where(eq(users.id, userId))
+    })
   }
 
   async changePassword(

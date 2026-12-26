@@ -7,8 +7,12 @@ import {
   type AdminBatchAction,
   type AdminColumn,
 } from '@/components/admin/AdminTable'
+import { AdminUserDialog } from '@/components/admin/AdminUserDialog'
+import { AppIcon } from '@/components/icons/app-icon'
+import { useSession } from '@/components/SessionProvider'
 import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { accountErrorMessage } from '@/lib/account-error'
 import {
@@ -22,6 +26,8 @@ import { formatTs } from '@/lib/storage'
 
 type SharedLink = { email: string; url: string; expiresAt: string }
 
+type Managed = { user: AdminUser; reload: () => void }
+
 type Props = { initialSearch?: string; onChanged: () => void }
 
 export function AdminUsers({ initialSearch, onChanged }: Props) {
@@ -32,6 +38,9 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
     body: c.adminDeleteUsersBody,
     run: deleteAdminUsers,
   }
+  const { account, setAccount } = useSession()
+  const [managed, setManaged] = useState<Managed | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
   const [link, setLink] = useState<SharedLink | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -66,7 +75,7 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
   const columns: AdminColumn<AdminUser>[] = [
     {
       label: c.adminColEmail,
-      render: user => (
+      render: (user, reload) => (
         <span className="flex min-w-0 items-center gap-2 font-semibold">
           <span className="truncate">{user.email}</span>
           {user.isAdmin ? (
@@ -74,6 +83,16 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
               {c.adminIsAdmin}
             </span>
           ) : null}
+          <IconButton
+            className="-my-2 ml-auto"
+            aria-label={formatTemplate(c.accountManage, { name: user.email })}
+            onClick={() => {
+              setManaged({ user, reload })
+              setEditOpen(true)
+            }}
+          >
+            <AppIcon name="settings" size={16} />
+          </IconButton>
         </span>
       ),
     },
@@ -131,6 +150,20 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
         load={listAdminUsers}
         onChanged={onChanged}
       />
+      {managed ? (
+        <AdminUserDialog
+          open={editOpen}
+          user={managed.user}
+          onClose={() => setEditOpen(false)}
+          onSaved={({ fullName }) => {
+            setEditOpen(false)
+            managed.reload()
+            if (fullName && account?.id === managed.user.id) {
+              setAccount({ ...account, fullName })
+            }
+          }}
+        />
+      ) : null}
       <AppDialog
         open={linkOpen}
         title={c.adminPasswordLinkTitle}

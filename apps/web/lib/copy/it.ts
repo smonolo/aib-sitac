@@ -279,6 +279,13 @@ export const it = {
   adminEditPasswordHint:
     'Lascia vuoto per non cambiarla. Chi ha la mappa aperta dovrà inserire quella nuova.',
   adminEditPasswordRemove: 'Rimuovi la password',
+  adminEditUserTitle: 'Modifica utente',
+  adminEditNameHint:
+    'È pubblico. Vale per i prossimi interventi e segni, non per quelli già creati.',
+  adminEditEmailHint:
+    'Serve per accedere. Se la cambi, i link per la password già creati smettono di funzionare.',
+  adminEditEmailLocked: 'L’email di un admin non si può cambiare da qui.',
+  adminEditEmailTaken: 'Questa email ha già un account o è riservata.',
   adminPasswordLink: 'Crea link',
   adminPasswordLinkTitle: 'Link per la nuova password',
   adminPasswordLinkBody:
