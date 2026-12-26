@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MarkInfoDialog } from './MarkInfoDialog'
 
@@ -49,6 +49,9 @@ describe('MarkInfoDialog', () => {
     const onClose = jest.fn()
     render(
       <MarkInfoDialog open title="X" purpose="p" howTo="h" onClose={onClose} />
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Chiudi' })).toHaveFocus()
     )
     await user.click(
       document.querySelector('[data-slot=dialog-viewport]') as Element

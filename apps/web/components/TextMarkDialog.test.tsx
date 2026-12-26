@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TextMarkDialog } from './TextMarkDialog'
 
@@ -94,6 +94,7 @@ describe('TextMarkDialog', () => {
   test('backdrop click cancels', async () => {
     const user = userEvent.setup()
     const { props } = renderDialog({ value: 'x' })
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus())
     await user.click(
       document.querySelector('[data-slot=dialog-viewport]') as Element
     )
