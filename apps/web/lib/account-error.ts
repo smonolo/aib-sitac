@@ -1,38 +1,66 @@
-import { ApiError } from './api'
-import { errorMessage } from './error-message'
+import { errorMessage, type StatusMessages } from './error-message'
 import { documentCopy } from './i18n'
 
-export function signInErrorMessage(err: unknown): string {
-  if (!(err instanceof ApiError)) return errorMessage(err)
-  if (err.status === 401) return documentCopy().errorCredentials
-  if (err.status === 409) return documentCopy().errorEmailTaken
-  if (err.status === 404) return documentCopy().errorPasswordLink
-  return errorMessage(err)
+export function loginErrorMessage(err: unknown): string {
+  return errorMessage(err, { 401: documentCopy().errorCredentials })
+}
+
+export function registerErrorMessage(err: unknown): string {
+  return errorMessage(err, { 409: documentCopy().errorEmailTaken })
+}
+
+export function newPasswordErrorMessage(err: unknown): string {
+  return errorMessage(err, { 404: documentCopy().errorPasswordLink })
+}
+
+function signedInErrorMessage(err: unknown, specific: StatusMessages): string {
+  return errorMessage(err, { 401: documentCopy().errorSession, ...specific })
 }
 
 export function accountErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 401)
-    return documentCopy().errorSession
-  return errorMessage(err)
-}
-
-export function roomEditErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 422) {
-    return documentCopy().adminEditOwnerUnknown
-  }
-  return accountErrorMessage(err)
-}
-
-export function userEditErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 409) {
-    return documentCopy().adminEditEmailTaken
-  }
-  return accountErrorMessage(err)
+  return signedInErrorMessage(err, {})
 }
 
 export function passwordCheckErrorMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 400) {
-    return documentCopy().errorCurrentPassword
-  }
-  return accountErrorMessage(err)
+  return signedInErrorMessage(err, { 400: documentCopy().errorCurrentPassword })
+}
+
+export function roomSettingsErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return signedInErrorMessage(err, {
+    403: c.errorNotOwner,
+    404: c.errorNotFound,
+  })
+}
+
+export function roomClaimErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return signedInErrorMessage(err, { 403: c.errorClaim, 404: c.errorNotFound })
+}
+
+export function roomEditErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return signedInErrorMessage(err, {
+    404: c.errorNotFound,
+    422: c.adminEditOwnerUnknown,
+  })
+}
+
+export function userEditErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return signedInErrorMessage(err, {
+    403: c.adminEditEmailLocked,
+    404: c.errorUserNotFound,
+    409: c.adminEditEmailTaken,
+  })
+}
+
+export function createLinkErrorMessage(err: unknown): string {
+  return signedInErrorMessage(err, { 404: documentCopy().errorUserNotFound })
+}
+
+export function testAlertErrorMessage(err: unknown): string {
+  return signedInErrorMessage(err, {
+    404: documentCopy().adminAlertUnavailable,
+  })
 }

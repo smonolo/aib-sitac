@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { AlertTestResult } from '@aib-sitac/core'
 import { WEB_ORIGIN } from './origins'
 
 const WEBHOOK_URL =
@@ -67,15 +68,19 @@ function retryDelayMs(response: Response | null, attempt: number): number {
   return Math.min(delay, MAX_RETRY_DELAY_MS)
 }
 
+function post(url: string, body: string): Promise<Response | null> {
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    redirect: 'error',
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+  }).catch(() => null)
+}
+
 async function deliver(url: string, title: string, body: string) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      redirect: 'error',
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-    }).catch(() => null)
+    const response = await post(url, body)
     if (response?.ok) return
     const canRetry =
       !response || response.status === 429 || response.status >= 500
@@ -103,6 +108,13 @@ export function sendAlert(alert: Alert): void {
     .finally(() => {
       pending -= 1
     })
+}
+
+export async function sendAlertOnce(alert: Alert): Promise<AlertTestResult> {
+  const url = webhookUrl()
+  if (!url) return 'off'
+  const response = await post(url, messageBody(alert))
+  return response?.ok ? 'sent' : 'refused'
 }
 
 export function alertsSent(): Promise<void> {

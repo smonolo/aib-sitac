@@ -1,4 +1,5 @@
 import type { Request } from 'express'
+import { ALERT_KINDS } from '@aib-sitac/core'
 import { AccountsController } from '../src/accounts/accounts.controller'
 import type { AccountsService } from '../src/accounts/accounts.service'
 import {
@@ -6,6 +7,7 @@ import {
   reportAccountCreated,
   reportMarkChange,
   reportRoomCreated,
+  sendTestAlert,
 } from '../src/common/abuse-alerts'
 import { alertsSent, canSendAlerts, sendAlert } from '../src/common/discord'
 import { suspiciousEmailReason } from '../src/common/suspicious-email'
@@ -151,6 +153,29 @@ describe('signs of abuse', () => {
     ['xkqzwvtrbn@gmail.com', true],
   ])('%s suspicious: %s', (email, expected) => {
     expect(suspiciousEmailReason(email) !== null).toBe(expected)
+  })
+})
+
+describe('test alerts', () => {
+  test.each(ALERT_KINDS)('%s is marked as a test', async kind => {
+    expect(await sendTestAlert(kind, user.id)).toBe('sent')
+    const [title] = await sentTitles()
+    expect(title).toMatch(/^\[PROVA\] ./)
+    expect(JSON.stringify(await sentMessages())).not.toContain('undefined')
+  })
+
+  test('says when Discord refuses, without trying again', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }))
+    expect(await sendTestAlert('markBurst', user.id)).toBe('refused')
+    fetchMock.mockRejectedValue(new Error('offline'))
+    expect(await sendTestAlert('markBurst', user.id)).toBe('refused')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  test('says when alerts are off', async () => {
+    delete process.env.DISCORD_WEBHOOK_URL
+    expect(await sendTestAlert('markBurst', user.id)).toBe('off')
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

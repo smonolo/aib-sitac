@@ -157,6 +157,11 @@ export const en: Copy = {
   errorInvalid: 'Invalid data. Check it and try again.',
   errorPassphrase: 'This incident needs its password.',
   errorNotFound: 'Incident not found.',
+  errorUserNotFound: 'User not found.',
+  errorNotOwner:
+    'Your account cannot change this incident: it belongs to another account or to none.',
+  errorClaim:
+    'This incident cannot be saved to your account: it already belongs to an account, or it was not created in this browser.',
   errorTooManyRequests: 'Too many requests. Wait a moment and try again.',
   errorRoomFull:
     'This map has reached its limit of 2,000 changes. Create a new incident.',
@@ -288,6 +293,45 @@ export const en: Copy = {
   adminPasswordLinkBody:
     'Send it only to {email}, after checking that the request is theirs. It works once, until {date}.',
   adminCopyLink: 'Copy link',
+  adminAlerts: 'Alerts',
+  adminAlertsLead:
+    'Send a test message to Discord, identical to the real alert but marked [PROVA] (test). Alerts are always in Italian. The account link opens yours; the incident link is made up.',
+  adminAlertSend: 'Send test',
+  adminAlertSendNamed: 'Send test: {name}',
+  adminAlertUnavailable:
+    'Test unavailable: the API needs updating, or your account is no longer an admin.',
+  adminAlertResults: {
+    sent: 'Sent to Discord.',
+    refused:
+      'Discord did not accept the message. Check that the webhook still exists, then try again.',
+    off: 'Alerts are off: DISCORD_WEBHOOK_URL is missing or not valid.',
+  },
+  adminAlertKinds: {
+    passwordRequest: {
+      name: 'New password request',
+      when: 'Someone asks for a new password for an existing account.',
+    },
+    roomBurst: {
+      name: 'Many incidents created',
+      when: 'One account or visitor creates many within minutes.',
+    },
+    overallRoomBurst: {
+      name: 'Wave of new incidents',
+      when: 'All visitors together create many within minutes.',
+    },
+    markBurst: {
+      name: 'Very many marks',
+      when: 'One visitor or incident goes past the normal changes in a minute.',
+    },
+    accountBurst: {
+      name: 'Many accounts created',
+      when: 'One visitor creates several within an hour.',
+    },
+    suspiciousEmail: {
+      name: 'Suspicious email',
+      when: 'A new account uses a disposable, placeholder or random email.',
+    },
+  },
   markNotSaved: 'Mark not saved.',
   markNotDeleted: 'Mark not deleted.',
   mapLabel: 'Map',

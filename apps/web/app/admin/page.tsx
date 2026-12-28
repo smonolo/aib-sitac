@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { AdminOverview } from '@aib-sitac/core'
+import { AdminAlerts } from '@/components/admin/AdminAlerts'
 import { AdminIncidents } from '@/components/admin/AdminIncidents'
 import { AdminUsers } from '@/components/admin/AdminUsers'
 import { DocumentTitle } from '@/components/DocumentTitle'
@@ -14,7 +15,7 @@ import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import { cn } from '@/lib/utils'
 
-type Tab = 'incidents' | 'users'
+type Tab = 'incidents' | 'users' | 'alerts'
 
 const MEGABYTE = 1024 * 1024
 
@@ -119,11 +120,16 @@ function AdminLists({ onChanged }: { onChanged: () => void }) {
   const [tab, setTab] = useState<Tab>(linked.user ? 'users' : 'incidents')
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-1">
+      <div
+        role="group"
+        aria-label={c.adminTitle}
+        className="grid grid-cols-3 gap-1 rounded-aib-sm bg-aib-track p-1 sm:self-start dark:bg-aib-track-dark"
+      >
         {(
           [
             { id: 'incidents', label: c.adminIncidents },
             { id: 'users', label: c.adminUsers },
+            { id: 'alerts', label: c.adminAlerts },
           ] as const
         ).map(({ id, label }) => (
           <button
@@ -132,8 +138,10 @@ function AdminLists({ onChanged }: { onChanged: () => void }) {
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
             className={cn(
-              'aib-tool-btn',
-              tab === id ? 'aib-tool-btn-active' : 'aib-tool-btn-idle'
+              'min-h-8 cursor-pointer touch-manipulation rounded-[0.5rem] px-3 text-[0.875rem] font-semibold transition-colors sm:px-5 pointer-coarse:min-h-11',
+              tab === id
+                ? 'bg-aib-fg text-aib-fg-inverse dark:bg-aib-fg-inverse dark:text-aib-fg'
+                : 'text-aib-track-idle hover:text-aib-fg dark:text-aib-track-idle-dark dark:hover:text-aib-fg-inverse'
             )}
           >
             {label}
@@ -142,8 +150,10 @@ function AdminLists({ onChanged }: { onChanged: () => void }) {
       </div>
       {tab === 'incidents' ? (
         <AdminIncidents initialSearch={linked.incident} onChanged={onChanged} />
-      ) : (
+      ) : tab === 'users' ? (
         <AdminUsers initialSearch={linked.user} onChanged={onChanged} />
+      ) : (
+        <AdminAlerts />
       )}
     </div>
   )

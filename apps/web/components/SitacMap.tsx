@@ -42,7 +42,7 @@ import { useSession } from '@/components/SessionProvider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Slider } from '@/components/ui/slider'
-import { errorMessage } from '@/lib/error-message'
+import { errorMessage, roomErrorMessage } from '@/lib/error-message'
 import { downloadText } from '@/lib/download'
 import { mapImageWithStrip } from '@/lib/export-image'
 import { historyLog } from '@/lib/history-log'
@@ -351,7 +351,7 @@ export function SitacMap({
         if (isAccessLost(err)) onAccessDeniedRef.current?.()
         return
       }
-      showError(errorMessage(err))
+      showError(roomErrorMessage(err))
     })
   }, [isAccessLost, locked, refresh, showError])
 
@@ -601,7 +601,7 @@ export function SitacMap({
   )
 
   const saveErrorMessage = useCallback(
-    (err: unknown) => `${c.markNotSaved} ${errorMessage(err)}`,
+    (err: unknown) => `${c.markNotSaved} ${roomErrorMessage(err)}`,
     [c.markNotSaved]
   )
 
@@ -852,7 +852,7 @@ export function SitacMap({
       const event = await pushEvent('delete_feature', { featureId })
       if (event) setSelectedId(null)
     } catch (err) {
-      showError(`${c.markNotDeleted} ${errorMessage(err)}`)
+      showError(`${c.markNotDeleted} ${roomErrorMessage(err)}`)
     } finally {
       setDeleteBusy(false)
     }

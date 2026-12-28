@@ -158,6 +158,11 @@ export const it = {
   errorInvalid: 'Dati non validi. Controlla e riprova.',
   errorPassphrase: 'Serve la password di questo intervento.',
   errorNotFound: 'Intervento non trovato.',
+  errorUserNotFound: 'Utente non trovato.',
+  errorNotOwner:
+    'Il tuo account non può modificare questo intervento: appartiene a un altro account o a nessuno.',
+  errorClaim:
+    'Questo intervento non si può salvare nel tuo account: appartiene già a un account oppure non risulta creato da questo browser.',
   errorTooManyRequests: 'Troppe richieste. Attendi un momento e riprova.',
   errorRoomFull:
     'Questa mappa ha raggiunto il limite di 2.000 modifiche. Crea un nuovo intervento.',
@@ -291,6 +296,45 @@ export const it = {
   adminPasswordLinkBody:
     'Invialo solo a {email}, dopo aver verificato che la richiesta sia sua. Funziona una volta, fino al {date}.',
   adminCopyLink: 'Copia link',
+  adminAlerts: 'Avvisi',
+  adminAlertsLead:
+    'Invia su Discord un messaggio di prova, uguale all’avviso vero ma segnato come [PROVA]. Il link all’account apre il tuo; quello all’intervento è finto.',
+  adminAlertSend: 'Invia prova',
+  adminAlertSendNamed: 'Invia prova: {name}',
+  adminAlertUnavailable:
+    'Prova non disponibile: l’API va aggiornata, oppure il tuo account non è più admin.',
+  adminAlertResults: {
+    sent: 'Inviato a Discord.',
+    refused:
+      'Discord non ha accettato il messaggio. Controlla che il webhook esista ancora, poi riprova.',
+    off: 'Avvisi spenti: DISCORD_WEBHOOK_URL manca o non è valido.',
+  },
+  adminAlertKinds: {
+    passwordRequest: {
+      name: 'Richiesta di nuova password',
+      when: 'Qualcuno chiede una nuova password per un account esistente.',
+    },
+    roomBurst: {
+      name: 'Molti interventi creati',
+      when: 'Un account o visitatore ne crea molti in pochi minuti.',
+    },
+    overallRoomBurst: {
+      name: 'Ondata di nuovi interventi',
+      when: 'Tutti i visitatori insieme ne creano molti in pochi minuti.',
+    },
+    markBurst: {
+      name: 'Moltissimi segni',
+      when: 'Un visitatore o un intervento supera le modifiche normali in un minuto.',
+    },
+    accountBurst: {
+      name: 'Molti account creati',
+      when: 'Un visitatore ne crea diversi in un’ora.',
+    },
+    suspiciousEmail: {
+      name: 'Email sospetta',
+      when: 'Un nuovo account usa un’email temporanea, finta o casuale.',
+    },
+  },
   markNotSaved: 'Segno non salvato.',
   markNotDeleted: 'Segno non eliminato.',
   mapLabel: 'Mappa',

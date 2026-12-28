@@ -16,7 +16,6 @@ import {
 import { useSession } from '@/components/SessionProvider'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
-import { signInErrorMessage } from '@/lib/account-error'
 import { useCopy } from '@/components/LocaleProvider'
 
 type Props = {
@@ -34,6 +33,7 @@ type Props = {
     email: string
     password: string
   }) => Promise<Account>
+  toErrorMessage: (err: unknown) => string
   children?: ReactNode
 }
 
@@ -48,6 +48,7 @@ export function AuthForm({
   replacesSession = false,
   switchTo,
   submit,
+  toErrorMessage,
   children,
 }: Props) {
   const c = useCopy()
@@ -78,7 +79,7 @@ export function AuthForm({
       )
       router.replace(nextPath)
     } catch (err) {
-      setError(signInErrorMessage(err))
+      setError(toErrorMessage(err))
       setBusy(false)
     }
   }

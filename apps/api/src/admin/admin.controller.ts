@@ -15,13 +15,16 @@ import { z } from 'zod'
 import {
   ADMIN_BATCH_LIMIT,
   ADMIN_INCIDENT_FILTERS,
+  ALERT_KINDS,
   type AdminIncident,
   type AdminOverview,
   type AdminUser,
+  type AlertTestResult,
   type Page,
   type PasswordLink,
 } from '@aib-sitac/core'
 import { AccountsService } from '../accounts/accounts.service'
+import { sendTestAlert } from '../common/abuse-alerts'
 import { clientIp } from '../common/client-ip'
 import { RateLimiter, tooManyRequests } from '../common/security'
 import {
@@ -34,6 +37,7 @@ import {
   roomTitleSchema,
   uuidParamSchema,
 } from '../common/validation'
+import type { UserRow } from '../db/index'
 import { IncidentsService } from '../incidents/incidents.service'
 import { AdminService } from './admin.service'
 
@@ -59,7 +63,10 @@ const updateUserSchema = z
   })
   .strict()
 
+const testAlertSchema = z.object({ kind: z.enum(ALERT_KINDS) }).strict()
+
 const adminLimiter = new RateLimiter(120, 60_000)
+const testAlertLimiter = new RateLimiter(12, 60_000)
 
 @Controller('admin')
 export class AdminController {
@@ -156,8 +163,20 @@ export class AdminController {
     return this.accounts.createPasswordLink(parseUuidParam(id))
   }
 
-  private async authorize(req: Request): Promise<void> {
+  @Post('alerts/test')
+  @HttpCode(200)
+  async testAlert(
+    @Body() body: unknown,
+    @Req() req: Request
+  ): Promise<{ result: AlertTestResult }> {
+    const admin = await this.authorize(req)
+    const { kind } = parseInput(testAlertSchema, body)
+    if (!testAlertLimiter.check(admin.id)) throw tooManyRequests()
+    return { result: await sendTestAlert(kind, admin.id) }
+  }
+
+  private async authorize(req: Request): Promise<UserRow> {
     if (!adminLimiter.check(clientIp(req))) throw tooManyRequests()
-    await this.accounts.requireAdmin(req)
+    return this.accounts.requireAdmin(req)
   }
 }

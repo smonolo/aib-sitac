@@ -149,6 +149,19 @@ export type AdminIncidentFilter = (typeof ADMIN_INCIDENT_FILTERS)[number]
 
 export const ADMIN_BATCH_LIMIT = 100
 
+export const ALERT_KINDS = [
+  'passwordRequest',
+  'roomBurst',
+  'overallRoomBurst',
+  'markBurst',
+  'accountBurst',
+  'suspiciousEmail',
+] as const
+
+export type AlertKind = (typeof ALERT_KINDS)[number]
+
+export type AlertTestResult = 'sent' | 'refused' | 'off'
+
 export type AdminOverview = {
   users: number
   incidents: number

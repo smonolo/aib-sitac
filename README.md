@@ -104,6 +104,8 @@ Set `DISCORD_WEBHOOK_URL` in `.env` (Discord: channel settings → Integrations 
 - 3 new accounts in an hour from the same visitor
 - new accounts with a disposable, placeholder or random-looking email
 
+To check the webhook, open **Avvisi** in `/admin` and send a test of any alert: it arrives marked `[PROVA]`, and the page says whether Discord accepted it. Tests do not count towards the hourly limit of real alerts.
+
 Alerts block nothing and are sent at most once an hour for the same burst. Without a webhook they are off, and password requests answer that the service is unavailable.
 
 List or delete rooms by hand:

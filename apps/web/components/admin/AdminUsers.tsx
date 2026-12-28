@@ -14,7 +14,7 @@ import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
-import { accountErrorMessage } from '@/lib/account-error'
+import { createLinkErrorMessage } from '@/lib/account-error'
 import {
   createPasswordLink,
   deleteAdminUsers,
@@ -58,7 +58,7 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
       })
       setLinkOpen(true)
     } catch (err) {
-      setError(accountErrorMessage(err))
+      setError(createLinkErrorMessage(err))
     }
   }
 

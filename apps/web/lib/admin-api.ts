@@ -3,6 +3,8 @@ import type {
   AdminIncidentFilter,
   AdminOverview,
   AdminUser,
+  AlertKind,
+  AlertTestResult,
   Page,
   PasswordLink,
 } from '@aib-sitac/core'
@@ -72,5 +74,14 @@ export function deleteAdminUsers(ids: string[]) {
 export function createPasswordLink(userId: string): Promise<PasswordLink> {
   return sessionRequest(`/admin/users/${userId}/password-link`, {
     method: 'POST',
+  })
+}
+
+export function sendTestAlert(
+  kind: AlertKind
+): Promise<{ result: AlertTestResult }> {
+  return sessionRequest('/admin/alerts/test', {
+    method: 'POST',
+    body: { kind },
   })
 }

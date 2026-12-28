@@ -9,13 +9,11 @@ import { AppDialog } from '@/components/ui/app-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input, PasswordInput } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { claimIncident, deleteIncident, updateIncident } from '@/lib/api'
 import {
-  claimIncident,
-  deleteIncident,
-  isPassphraseError,
-  updateIncident,
-} from '@/lib/api'
-import { errorMessage } from '@/lib/error-message'
+  roomClaimErrorMessage,
+  roomSettingsErrorMessage,
+} from '@/lib/account-error'
 import { formatTemplate } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import { withNextPath } from '@/lib/next-path'
@@ -70,10 +68,6 @@ export function RoomSettingsDialog({
     window.setTimeout(() => setSaved(false), 1500)
   }
 
-  const failureMessage = (err: unknown) => {
-    return isPassphraseError(err) ? c.errorSession : errorMessage(err)
-  }
-
   const keepInAccount = async () => {
     if (!ownerKey) return
     setBusy(true)
@@ -83,7 +77,7 @@ export function RoomSettingsDialog({
       clearOwnerKey(incident.id)
       flashSaved()
     } catch (err) {
-      setError(failureMessage(err))
+      setError(roomClaimErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -97,7 +91,7 @@ export function RoomSettingsDialog({
       clearPassphrase(incident.id)
       onDeleted?.()
     } catch (err) {
-      setError(failureMessage(err))
+      setError(roomSettingsErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -113,7 +107,7 @@ export function RoomSettingsDialog({
       onIncidentChange?.(updated)
       flashSaved()
     } catch (err) {
-      setError(failureMessage(err))
+      setError(roomSettingsErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -136,7 +130,7 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(failureMessage(err))
+      setError(roomSettingsErrorMessage(err))
     } finally {
       setBusy(false)
       onPassphraseChanging?.(false)
@@ -155,7 +149,7 @@ export function RoomSettingsDialog({
       setPassDraft('')
       flashSaved()
     } catch (err) {
-      setError(failureMessage(err))
+      setError(roomSettingsErrorMessage(err))
     } finally {
       setBusy(false)
       onPassphraseChanging?.(false)

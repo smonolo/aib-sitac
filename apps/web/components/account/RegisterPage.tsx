@@ -2,6 +2,7 @@
 
 import { AuthForm } from '@/components/account/AuthForm'
 import { registerAccount } from '@/lib/account-api'
+import { registerErrorMessage } from '@/lib/account-error'
 import { useCopy, useLocale } from '@/components/LocaleProvider'
 import { marketingUrls } from '@/lib/marketing'
 import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
@@ -26,6 +27,7 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
         href: withNextPath('/login', nextPath),
       }}
       submit={registerAccount}
+      toErrorMessage={registerErrorMessage}
     >
       <p>
         {c.registerLegal}{' '}

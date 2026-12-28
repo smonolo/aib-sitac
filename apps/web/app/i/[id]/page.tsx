@@ -7,7 +7,7 @@ import type { SitacIncident } from '@aib-sitac/core'
 import { DocumentTitle } from '@/components/DocumentTitle'
 import { MessagePage } from '@/components/MessagePage'
 import { getIncident, getIncidentGate, isNotFoundError } from '@/lib/api'
-import { errorMessage } from '@/lib/error-message'
+import { roomErrorMessage } from '@/lib/error-message'
 import { documentCopy } from '@/lib/i18n'
 import { useCopy } from '@/components/LocaleProvider'
 import {
@@ -91,7 +91,7 @@ export default function IncidentPage() {
         setIncident(null)
         setLocked(false)
         setMissing(isNotFoundError(err))
-        setError(errorMessage(err))
+        setError(roomErrorMessage(err))
       } finally {
         if (!cancelled) setLoading(false)
       }

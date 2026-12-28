@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
 import { signIn } from '@/lib/account-api'
+import { loginErrorMessage } from '@/lib/account-error'
 import { useCopy } from '@/components/LocaleProvider'
 import {
   FORGOT_PASSWORD_PATH,
@@ -25,6 +26,7 @@ export function LoginPage({ nextPath }: { nextPath: string }) {
         href: withNextPath('/register', nextPath),
       }}
       submit={({ email, password }) => signIn({ email, password })}
+      toErrorMessage={loginErrorMessage}
     >
       <p>
         <Link href={FORGOT_PASSWORD_PATH} className="aib-link">

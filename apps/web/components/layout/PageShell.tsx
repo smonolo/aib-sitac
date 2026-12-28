@@ -79,10 +79,10 @@ export function PageShell({ children }: { children: ReactNode }) {
 function PageFooter() {
   const c = useCopy()
   return (
-    <footer className="dark relative isolate bg-aib-canvas-inverse pb-[env(safe-area-inset-bottom)] text-aib-fg-inverse">
+    <footer className="dark relative isolate bg-aib-canvas-inverse pb-[env(safe-area-inset-bottom)] text-aib-fg-inverse [&_:is(nav_a,button):not(:hover,[data-popup-open])]:text-aib-border-strong">
       <Ridge />
       <div
-        className="pointer-events-none absolute inset-0 -z-1 bg-aib-surface-muted-dark mask-[linear-gradient(to_bottom,transparent,black_35%),url(/aib-assets/contours.svg)] mask-intersect mask-cover mask-center mask-no-repeat"
+        className="pointer-events-none absolute inset-0 -z-1 bg-aib-surface-muted-dark/50 mask-[linear-gradient(to_bottom,transparent,black_35%),url(/aib-assets/contours.svg)] mask-intersect mask-cover mask-center mask-no-repeat"
         aria-hidden
       />
       <div
@@ -95,7 +95,7 @@ function PageFooter() {
           <OpenAibLink />
           <div className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
             <p className="font-semibold">{c.testNotice}</p>
-            <p className="text-aib-muted-dark">{c.unofficial}</p>
+            <p className="text-aib-border-strong">{c.unofficial}</p>
           </div>
           <SiteLinks />
         </div>
