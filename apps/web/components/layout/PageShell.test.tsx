@@ -79,7 +79,7 @@ describe('PageShell', () => {
     await screen.findByRole('link', { name: 'Accedi' })
     expect(screen.getByRole('link', { name: /^OpenAIB/ })).toHaveAttribute(
       'href',
-      'https://aib.smnl.dev'
+      'https://openaib.io'
     )
   })
 

@@ -61,10 +61,10 @@ describe('session cookie', () => {
   })
 
   test('changes are accepted only from the app', () => {
-    expect(
-      readSessionCookie(request('POST', 'https://sitac.aib.smnl.dev'))
-    ).toBe('token')
-    for (const origin of [undefined, 'null', 'https://evil.smnl.dev']) {
+    expect(readSessionCookie(request('POST', 'https://sitac.openaib.io'))).toBe(
+      'token'
+    )
+    for (const origin of [undefined, 'null', 'https://evil.openaib.io']) {
       expect(() => readSessionCookie(request('DELETE', origin))).toThrow(
         'Untrusted origin'
       )

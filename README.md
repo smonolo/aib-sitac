@@ -1,6 +1,6 @@
 # AIB SITAC
 
-Part of **[OpenAIB](https://aib.smnl.dev)**, together with [AIB Camera](https://github.com/smonolo/aib-camera).
+Part of **[OpenAIB](https://openaib.io)**, together with [AIB Camera](https://github.com/smonolo/aib-camera).
 
 Independent, unofficial **tactical situation map (SITAC)** for wildfires / **incendi boschivi**: draw symbols, areas, and arrows on a shared map, with every mark timestamped so you can scrub how the scenario developed.
 
@@ -12,7 +12,7 @@ Independent, unofficial **tactical situation map (SITAC)** for wildfires / **inc
 
 UI: Italian and English · timestamps: `Europe/Rome`
 
-App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.dev/sitac](https://aib.smnl.dev/sitac) ([Guida](https://aib.smnl.dev/sitac/guide) · [Privacy](https://aib.smnl.dev/sitac/privacy) · [Termini](https://aib.smnl.dev/sitac/terms))
+App: [sitac.openaib.io](https://sitac.openaib.io) · Marketing: [openaib.io/sitac](https://openaib.io/sitac) ([Guida](https://openaib.io/sitac/guide) · [Privacy](https://openaib.io/sitac/privacy) · [Termini](https://openaib.io/sitac/terms))
 
 ## Features (v1)
 
@@ -23,7 +23,7 @@ App: [sitac.aib.smnl.dev](https://sitac.aib.smnl.dev) · Marketing: [aib.smnl.de
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
 - **Cursore** mode to select marks; **Sposta** to drag-reposition then **Termina** (live only); **Modifica** to edit text-mark labels; draw **Freccia** / **Forma** / **Testo** (plus tactical symbols); soft-delete via tombstone events
 - **Append-only event log** in PostgreSQL → every mark upsert/delete is an automatic timeline step (scrubber / ← → / `?step=N`), with the account name, or the name a guest typed, recorded as `actorLabel`; **Copia link** shares the current step when scrubbing
-- Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name + language and theme menus; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`aib.smnl.dev/sitac/…`); old `/privacy` and `/terms` app paths redirect there
+- Works on phone and desktop. All pages share one header, title style and footer, except the full-screen **map**. **Map** sidebar (drawer on mobile) = logo + intervento info + cursore/symbols + room actions + About + name + language and theme menus; floating timeline + mark controls. Guida / Privacy / Termini open on the marketing site (`openaib.io/sitac/…`); old `/privacy` and `/terms` app paths redirect there
 - **Italian and English**, **light and dark** (both follow the browser by default; change them from the menus in the page footer or at the bottom of the map sidebar)
 - Export **GeoJSON** and map **PNG** (the PNG carries the test-version notice and the OpenStreetMap credit in a strip below the map), or the full **mark history** as a text log: time, action, mark, position and author of every change
 - Realtime updates via SSE (password-protected rooms poll; SSE drops if a password is set/changed)
@@ -135,7 +135,7 @@ Changing a user's email in `/admin` marks it as not confirmed and cancels any pa
 
 The app sends no email. When someone asks for a new password from the login page, you get a Discord alert: open the account from its link, create the password link in `/admin` and send it yourself, **only to the email of the account**, never to another address or chat.
 
-Sessions are HttpOnly cookies on the API host, so the web app and the API must share the same registrable domain (`smnl.dev`).
+Sessions are HttpOnly cookies on the API host, so the web app and the API must share the same registrable domain (`openaib.io`).
 
 ## Privacy notes
 

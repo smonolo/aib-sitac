@@ -1,6 +1,6 @@
 import type { Locale } from './locale'
 
-const BRAND_URL = 'https://aib.smnl.dev'
+const BRAND_URL = 'https://openaib.io'
 
 export function marketingUrls(locale: Locale) {
   const brand = locale === 'en' ? `${BRAND_URL}/en` : BRAND_URL

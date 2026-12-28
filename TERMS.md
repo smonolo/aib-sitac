@@ -15,4 +15,4 @@ AIB SITAC is an unofficial volunteer tool for tactical wildfire mapping. It does
 9. Do not put other people's personal data, such as names of those involved, phone numbers or health information, in titles, texts or notes.
 10. Do not abuse the API (automated scraping, spam room creation, attempts to break password protection).
 
-Contact: [stefano@smnl.dev](mailto:stefano@smnl.dev) · [aib.smnl.dev/sitac/terms](https://aib.smnl.dev/sitac/terms)
+Contact: [stefano@smnl.dev](mailto:stefano@smnl.dev) · [openaib.io/sitac/terms](https://openaib.io/sitac/terms)

@@ -4,7 +4,7 @@
 
 AIB SITAC is an independent, unofficial web app for tactical wildfire (incendio boschivo) situation maps. It is open to anyone and is **not** affiliated with Protezione Civile, Vigili del Fuoco, Regione Lombardia, or any other public institution.
 
-Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/privacy)
+Hosted policy URL: [openaib.io/sitac/privacy](https://openaib.io/sitac/privacy)
 
 ## Summary
 
@@ -21,7 +21,7 @@ Hosted policy URL: [aib.smnl.dev/sitac/privacy](https://aib.smnl.dev/sitac/priva
 - If you choose a language, it is stored for one year in the `aib-sitac-lang` cookie. Otherwise the browser's language is used.
 - Loading the map fetches raster tiles from Humanitarian OSM / openstreetmap.fr; that provider may see your IP and the tile coordinates you request.
 - After unlocking a protected room, the password is kept in browser `sessionStorage` for that room (cleared when the browser session ends); it is never put in the URL.
-- Guida, Privacy, and Termini in the app open on the marketing site ([aib.smnl.dev/sitac](https://aib.smnl.dev/sitac)); the app has no in-app copies of those pages.
+- Guida, Privacy, and Termini in the app open on the marketing site ([openaib.io/sitac](https://openaib.io/sitac)); the app has no in-app copies of those pages.
 
 ## Data processed
 

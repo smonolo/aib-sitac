@@ -29,7 +29,7 @@ async function sentMessages() {
 
 async function expectOnlyLinksToAdmin(id: string) {
   const messages = JSON.stringify(await sentMessages())
-  expect(messages).toContain(`https://sitac.aib.smnl.dev/admin?user=${id}`)
+  expect(messages).toContain(`https://sitac.openaib.io/admin?user=${id}`)
   expect(messages).not.toMatch(/Mara|Rossi|@/)
 }
 
@@ -70,7 +70,7 @@ describe('Discord messages', () => {
     const [message] = await sentMessages()
     expect(message).toMatchObject({
       username: 'AIB SITAC',
-      avatar_url: 'https://sitac.aib.smnl.dev/aib-assets/apple-touch-icon.png',
+      avatar_url: 'https://sitac.openaib.io/aib-assets/apple-touch-icon.png',
       allowed_mentions: { parse: [] },
     })
   })
@@ -187,7 +187,7 @@ describe('password requests', () => {
   )
   const send = (ip: string, email = user.email) =>
     controller.requestPassword({ email }, {
-      headers: { origin: 'https://sitac.aib.smnl.dev' },
+      headers: { origin: 'https://sitac.openaib.io' },
       socket: { remoteAddress: ip },
     } as unknown as Request)
 
