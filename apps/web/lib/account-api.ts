@@ -1,5 +1,6 @@
 import type {
   Account,
+  GoogleSignInResult,
   ListIncidentsQuery,
   ListIncidentsResult,
 } from '@aib-sitac/core'
@@ -25,6 +26,42 @@ export function registerAccount(
 
 export function signIn(credentials: Credentials): Promise<Account> {
   return sessionRequest('/account/login', { method: 'POST', body: credentials })
+}
+
+export async function isGoogleEnabled(): Promise<boolean> {
+  const { enabled } = await sessionRequest<{ enabled: boolean }>(
+    '/account/google'
+  )
+  return enabled
+}
+
+export async function openGoogle(): Promise<void> {
+  const { url } = await sessionRequest<{ url: string }>(
+    '/account/google/start',
+    { method: 'POST' }
+  )
+  window.location.assign(url)
+}
+
+export function finishGoogle(
+  code: string,
+  state: string
+): Promise<GoogleSignInResult> {
+  return sessionRequest('/account/google/finish', {
+    method: 'POST',
+    body: { code, state },
+  })
+}
+
+export function connectGoogle(password: string): Promise<Account> {
+  return sessionRequest('/account/google/connect', {
+    method: 'POST',
+    body: { password },
+  })
+}
+
+export function disconnectGoogle(): Promise<Account> {
+  return sessionRequest('/account/google', { method: 'DELETE' })
 }
 
 export async function requestPassword(email: string): Promise<void> {
@@ -66,8 +103,10 @@ export async function changePassword(
   })
 }
 
-export async function deleteAccount(password: string): Promise<void> {
-  await sessionRequest('/account', { method: 'DELETE', body: { password } })
+export async function deleteAccount(
+  proof: { password: string } | { email: string }
+): Promise<void> {
+  await sessionRequest('/account', { method: 'DELETE', body: proof })
 }
 
 export function listOwnIncidents(

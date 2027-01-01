@@ -169,6 +169,9 @@ export const en: Copy = {
   errorSession: 'Your session has expired. Sign in again.',
   errorBanned: 'Your account is blocked. You can only sign in and out.',
   errorCredentials: 'Wrong email or password.',
+  errorGoogle:
+    'Google sign-in expired or did not work. Try again from the sign-in page.',
+  errorConfirmEmail: 'That is not the email of this account.',
   errorEmailTaken: 'This email already has an account.',
   errorCurrentPassword: 'The current password is wrong.',
   errorPasswordLink:
@@ -181,6 +184,16 @@ export const en: Copy = {
   loginLead: 'Find your incidents again from any device.',
   loginToCreate: 'You need an account to create an incident.',
   loginNoAccount: 'No account yet?',
+  googleContinue: 'Continue with Google',
+  googleOr: 'or',
+  googleNameHint:
+    'If you create an account with Google, we use the name on your profile. It is public: you can change it in Settings.',
+  googleTitle: 'Google sign-in',
+  googleBack: 'Back to the sign-in page',
+  googleConnectTitle: 'Connect Google',
+  googleConnectLead:
+    '{email} already has an account. Enter its password to connect it to Google: you only need to do this once.',
+  googleConnectSubmit: 'Connect and sign in',
   loginForgot: 'Forgot your password?',
   forgotTitle: 'Forgot your password',
   forgotLead:
@@ -229,10 +242,20 @@ export const en: Copy = {
   settingsPasswordSet: 'Set',
   settingsPasswordChanged:
     'Password changed. Your other devices have been signed out.',
+  settingsPasswordNone: 'Not set',
+  settingsPasswordNoneHint:
+    'You sign in with Google. To have one as well, sign out and use “Forgot your password?”.',
+  settingsGoogle: 'Google',
+  settingsGoogleOn: 'Connected',
+  settingsGoogleDisconnect: 'Disconnect',
+  settingsGoogleDisconnectTitle: 'Disconnect Google',
+  settingsGoogleDisconnectBody:
+    'From now on you will only sign in with email and password. You can reconnect it from the sign-in page.',
   settingsDelete: 'Delete account',
   settingsDeleteHint:
     'Deletes the account and all its incidents, for everyone. Marks you added to other people’s incidents stay, with the name you had.',
   settingsDeleteConfirm: 'Delete forever',
+  settingsDeleteEmail: 'Type the email of the account to confirm',
   settingsDeletePassword: 'Confirm with your password',
   cancel: 'Cancel',
   adminTitle: 'Administration',

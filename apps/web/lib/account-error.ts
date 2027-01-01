@@ -13,6 +13,16 @@ export function newPasswordErrorMessage(err: unknown): string {
   return errorMessage(err, { 404: documentCopy().errorPasswordLink })
 }
 
+export function googleErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return errorMessage(err, { 404: c.errorGoogle, 409: c.errorEmailTaken })
+}
+
+export function googleConnectErrorMessage(err: unknown): string {
+  const c = documentCopy()
+  return errorMessage(err, { 400: c.passphraseWrong, 404: c.errorGoogle })
+}
+
 function signedInErrorMessage(err: unknown, specific: StatusMessages): string {
   return errorMessage(err, { 401: documentCopy().errorSession, ...specific })
 }
@@ -23,6 +33,10 @@ export function accountErrorMessage(err: unknown): string {
 
 export function passwordCheckErrorMessage(err: unknown): string {
   return signedInErrorMessage(err, { 400: documentCopy().errorCurrentPassword })
+}
+
+export function emailCheckErrorMessage(err: unknown): string {
+  return signedInErrorMessage(err, { 400: documentCopy().errorConfirmEmail })
 }
 
 export function roomSettingsErrorMessage(err: unknown): string {

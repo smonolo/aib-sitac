@@ -1,15 +1,14 @@
 'use client'
 
 import { AuthForm } from '@/components/account/AuthForm'
+import { LegalNote } from '@/components/account/LegalNote'
 import { registerAccount } from '@/lib/account-api'
 import { registerErrorMessage } from '@/lib/account-error'
-import { useCopy, useLocale } from '@/components/LocaleProvider'
-import { marketingUrls } from '@/lib/marketing'
+import { useCopy } from '@/components/LocaleProvider'
 import { NEW_INCIDENT_PATH, withNextPath } from '@/lib/next-path'
 
 export function RegisterPage({ nextPath }: { nextPath: string }) {
   const c = useCopy()
-  const urls = marketingUrls(useLocale().locale)
   return (
     <AuthForm
       title={c.registerTitle}
@@ -19,6 +18,7 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
       submitLabel={c.signUp}
       nextPath={nextPath}
       withName
+      withGoogle
       withEmail
       choosesPassword
       switchTo={{
@@ -29,27 +29,7 @@ export function RegisterPage({ nextPath }: { nextPath: string }) {
       submit={registerAccount}
       toErrorMessage={registerErrorMessage}
     >
-      <p>
-        {c.registerLegal}{' '}
-        <a
-          href={urls.terms}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="aib-link"
-        >
-          {c.terms}
-        </a>{' '}
-        {c.registerLegalAnd}{' '}
-        <a
-          href={urls.privacy}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="aib-link"
-        >
-          {c.privacy}
-        </a>
-        .
-      </p>
+      <LegalNote />
     </AuthForm>
   )
 }

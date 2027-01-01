@@ -18,6 +18,7 @@ import {
   ACCOUNT_PASSWORD_MAX_LENGTH,
   ACCOUNT_PASSWORD_MIN_LENGTH,
   type Account,
+  type GoogleSignInResult,
   type ListIncidentsResult,
 } from '@aib-sitac/core'
 import {
@@ -37,6 +38,14 @@ import {
 import type { UserRow } from '../db/index'
 import { IncidentsService } from '../incidents/incidents.service'
 import { AccountsService, accountFromRow } from './accounts.service'
+import {
+  canUseGoogle,
+  endGoogleSignIn,
+  identityWaitingForPassword,
+  readGoogleIdentity,
+  startGoogleSignIn,
+  waitForPassword,
+} from './google'
 import { clearSessionCookie, writeSessionCookie } from './session-cookie'
 
 const existingPassword = z.string().min(1).max(ACCOUNT_PASSWORD_MAX_LENGTH)
@@ -63,7 +72,19 @@ const changePasswordSchema = z
 const passwordLinkSchema = z
   .object({ token: z.string().min(1).max(100), password: newPassword })
   .strict()
-const deleteSchema = z.object({ password: existingPassword }).strict()
+const googleCodeSchema = z
+  .object({
+    code: z.string().min(1).max(2_000),
+    state: z.string().min(1).max(100),
+  })
+  .strict()
+const googleConnectSchema = z.object({ password: existingPassword }).strict()
+const deleteSchema = z
+  .object({
+    password: existingPassword.optional(),
+    email: emailSchema.optional(),
+  })
+  .strict()
 
 const HOUR_MS = 60 * 60_000
 
@@ -109,10 +130,7 @@ export class AccountsController {
     const ip = clientIp(req)
     if (!passwordLimiter.check(ip)) throw tooManyRequests()
     const input = parseInput(registerSchema, body)
-    await this.accounts.assertCanRegister()
-    if (!registerHourlyLimiter.check(ip) || !registerDailyLimiter.check(ip)) {
-      throw tooManyRequests()
-    }
+    await this.assertCanRegister(ip)
     const user = await this.accounts.register(input)
     reportAccountCreated(ip, user)
     return this.signIn(req, res, user)
@@ -129,6 +147,72 @@ export class AccountsController {
     if (!passwordLimiter.check(clientIp(req))) throw tooManyRequests()
     const input = parseInput(loginSchema, body)
     return this.signIn(req, res, await this.accounts.login(input))
+  }
+
+  @Get('google')
+  googleStatus(@Req() req: Request): { enabled: boolean } {
+    if (!readLimiter.check(clientIp(req))) throw tooManyRequests()
+    return { enabled: canUseGoogle() }
+  }
+
+  @Post('google/start')
+  @HttpCode(200)
+  startGoogle(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): { url: string } {
+    assertTrustedOrigin(req)
+    if (!mutateLimiter.check(clientIp(req))) throw tooManyRequests()
+    return { url: startGoogleSignIn(req, res) }
+  }
+
+  @Post('google/finish')
+  @HttpCode(200)
+  async finishGoogle(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<GoogleSignInResult> {
+    assertTrustedOrigin(req)
+    const ip = clientIp(req)
+    if (!passwordLimiter.check(ip)) throw tooManyRequests()
+    const input = parseInput(googleCodeSchema, body)
+    const identity = await readGoogleIdentity(req, input)
+    let user = await this.accounts.loginWithGoogle(identity.googleId)
+    if (!user && (await this.accounts.findByEmail(identity.email))) {
+      waitForPassword(req, identity)
+      return { account: null, email: identity.email }
+    }
+    if (!user) {
+      await this.assertCanRegister(ip)
+      user = await this.accounts.registerWithGoogle(identity)
+      reportAccountCreated(ip, user)
+    }
+    endGoogleSignIn(req, res)
+    return { account: await this.signIn(req, res, user) }
+  }
+
+  @Post('google/connect')
+  @HttpCode(200)
+  async connectGoogle(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<Account> {
+    assertTrustedOrigin(req)
+    if (!passwordLimiter.check(clientIp(req))) throw tooManyRequests()
+    const { password } = parseInput(googleConnectSchema, body)
+    const identity = identityWaitingForPassword(req)
+    const user = await this.accounts.connectGoogle(identity, password)
+    endGoogleSignIn(req, res)
+    return this.signIn(req, res, user)
+  }
+
+  @Delete('google')
+  async disconnectGoogle(@Req() req: Request): Promise<Account> {
+    if (!mutateLimiter.check(clientIp(req))) throw tooManyRequests()
+    const user = await this.accounts.requireUser(req)
+    return accountFromRow(await this.accounts.disconnectGoogle(user))
   }
 
   @Post('password-request')
@@ -209,11 +293,17 @@ export class AccountsController {
   ): Promise<{ ok: true }> {
     if (!passwordLimiter.check(clientIp(req))) throw tooManyRequests()
     const user = await this.accounts.requireUser(req)
-    const { password } = parseInput(deleteSchema, body)
-    await this.accounts.assertPassword(user, password)
+    await this.accounts.assertCanDelete(user, parseInput(deleteSchema, body))
     await this.accounts.deleteUsers([user.id])
     clearSessionCookie(req, res)
     return { ok: true }
+  }
+
+  private async assertCanRegister(ip: string): Promise<void> {
+    await this.accounts.assertCanRegister()
+    if (!registerHourlyLimiter.check(ip) || !registerDailyLimiter.check(ip)) {
+      throw tooManyRequests()
+    }
   }
 
   private async signIn(

@@ -7,25 +7,32 @@ import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { deleteAccount, leaveAccount } from '@/lib/account-api'
-import { passwordCheckErrorMessage } from '@/lib/account-error'
+import {
+  emailCheckErrorMessage,
+  passwordCheckErrorMessage,
+} from '@/lib/account-error'
 import { useSubmit } from '@/lib/use-submit'
 
 type Props = {
   open: boolean
+  hasPassword: boolean
   onClose: () => void
 }
 
-export function DeleteAccountDialog({ open, onClose }: Props) {
+export function DeleteAccountDialog({ open, hasPassword, onClose }: Props) {
   const c = useCopy()
-  const [password, setPassword] = useState('')
-  const { busy, error, onSubmit, reset } = useSubmit(async () => {
-    await deleteAccount(password)
-    leaveAccount()
-  }, passwordCheckErrorMessage)
+  const [proof, setProof] = useState('')
+  const { busy, error, onSubmit, reset } = useSubmit(
+    async () => {
+      await deleteAccount(hasPassword ? { password: proof } : { email: proof })
+      leaveAccount()
+    },
+    hasPassword ? passwordCheckErrorMessage : emailCheckErrorMessage
+  )
 
   useEffect(() => {
     if (!open) return
-    setPassword('')
+    setProof('')
     reset()
   }, [open, reset])
 
@@ -42,13 +49,13 @@ export function DeleteAccountDialog({ open, onClose }: Props) {
         {c.settingsDeleteHint}
       </p>
       <Field
-        id="delete-password"
-        type="password"
-        label={c.settingsDeletePassword}
-        value={password}
-        onChange={e => setPassword(e.target.value)}
-        autoComplete="current-password"
-        maxLength={ACCOUNT_PASSWORD_MAX_LENGTH}
+        id="delete-proof"
+        type={hasPassword ? 'password' : 'email'}
+        label={hasPassword ? c.settingsDeletePassword : c.settingsDeleteEmail}
+        value={proof}
+        onChange={e => setProof(e.target.value)}
+        autoComplete={hasPassword ? 'current-password' : 'off'}
+        maxLength={hasPassword ? ACCOUNT_PASSWORD_MAX_LENGTH : 254}
         required
       />
       {error ? (
@@ -56,7 +63,7 @@ export function DeleteAccountDialog({ open, onClose }: Props) {
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="destructive" disabled={busy || !password}>
+      <Button type="submit" variant="destructive" disabled={busy || !proof}>
         {c.settingsDeleteConfirm}
       </Button>
     </AppDialog>

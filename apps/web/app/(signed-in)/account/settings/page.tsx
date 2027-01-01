@@ -3,13 +3,14 @@
 import { useState, type ReactNode } from 'react'
 import { ActorDialog } from '@/components/ActorDialog'
 import { ChangePasswordDialog } from '@/components/account/ChangePasswordDialog'
+import { DisconnectGoogleDialog } from '@/components/account/DisconnectGoogleDialog'
 import { DeleteAccountDialog } from '@/components/account/DeleteAccountDialog'
 import { PageHeading } from '@/components/layout/PageShell'
 import { useCopy } from '@/components/LocaleProvider'
 import { useSession } from '@/components/SessionProvider'
 import { Button } from '@/components/ui/button'
 
-type OpenDialog = 'name' | 'password' | 'delete' | null
+type OpenDialog = 'name' | 'password' | 'google' | 'delete' | null
 
 export default function SettingsPage() {
   const c = useCopy()
@@ -46,28 +47,53 @@ export default function SettingsPage() {
             }
           />
           <ProfileRow label={c.emailLabel} value={account.email} />
-          <ProfileRow
-            label={c.settingsPassword}
-            value={
-              <>
-                <span aria-hidden>••••••••••</span>
-                <span className="sr-only">{c.settingsPasswordSet}</span>
-              </>
-            }
-            status={passwordChanged ? c.settingsPasswordChanged : ''}
-            action={
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setPasswordChanged(false)
-                  setDialog('password')
-                }}
-              >
-                {c.settingsPasswordSave}
-              </Button>
-            }
-          />
+          {account.hasPassword ? (
+            <ProfileRow
+              label={c.settingsPassword}
+              value={
+                <>
+                  <span aria-hidden>••••••••••</span>
+                  <span className="sr-only">{c.settingsPasswordSet}</span>
+                </>
+              }
+              status={passwordChanged ? c.settingsPasswordChanged : ''}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setPasswordChanged(false)
+                    setDialog('password')
+                  }}
+                >
+                  {c.settingsPasswordSave}
+                </Button>
+              }
+            />
+          ) : (
+            <ProfileRow
+              label={c.settingsPassword}
+              value={c.settingsPasswordNone}
+              hint={c.settingsPasswordNoneHint}
+            />
+          )}
+          {account.hasGoogle ? (
+            <ProfileRow
+              label={c.settingsGoogle}
+              value={c.settingsGoogleOn}
+              action={
+                account.hasPassword ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setDialog('google')}
+                  >
+                    {c.settingsGoogleDisconnect}
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
         </dl>
       </section>
       <section
@@ -94,7 +120,12 @@ export default function SettingsPage() {
         onClose={close}
         onChanged={() => setPasswordChanged(true)}
       />
-      <DeleteAccountDialog open={dialog === 'delete'} onClose={close} />
+      <DisconnectGoogleDialog open={dialog === 'google'} onClose={close} />
+      <DeleteAccountDialog
+        open={dialog === 'delete'}
+        hasPassword={account.hasPassword}
+        onClose={close}
+      />
     </div>
   )
 }

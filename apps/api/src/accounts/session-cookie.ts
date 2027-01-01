@@ -5,7 +5,7 @@ export const SESSION_DAYS = 30
 const COOKIE_NAME = 'aib_sitac_session'
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS']
 
-function cookieOptions(req: Request) {
+export function cookieOptions(req: Request) {
   return {
     httpOnly: true,
     sameSite: 'lax',
@@ -14,13 +14,17 @@ function cookieOptions(req: Request) {
   } as const
 }
 
-export function readSessionCookie(req: Request): string | null {
-  const prefix = `${COOKIE_NAME}=`
-  const token = (req.headers.cookie ?? '')
+export function readCookie(req: Request, name: string): string | undefined {
+  const prefix = `${name}=`
+  return (req.headers.cookie ?? '')
     .split(';')
     .map(part => part.trim())
     .find(part => part.startsWith(prefix))
     ?.slice(prefix.length)
+}
+
+export function readSessionCookie(req: Request): string | null {
+  const token = readCookie(req, COOKIE_NAME)
   if (!token) return null
   if (!SAFE_METHODS.includes(req.method)) assertTrustedOrigin(req)
   return token

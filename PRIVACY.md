@@ -13,7 +13,7 @@ Hosted policy URL: [openaib.io/sitac/privacy](https://openaib.io/sitac/privacy)
 - To prevent abuse, the API keeps visitors' IP addresses in memory for about a day to count requests. They are not written to the database.
 - Some alerts reach the service operator through **Discord**, an external service: requests for a new password, sign-ups that look suspicious, and unusually fast creation of accounts, rooms or marks. They contain only the reason and the internal code of the account or room, which only the service operator can connect to a person: never names, emails, titles, passwords or IP addresses.
 - Rooms do not expire: they stay until the room or its account is deleted.
-- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the dates of creation, last sign-in and email confirmation (set when a password link is used) and, if the service operator blocks the account, of the block. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, can correct the email and name, can block an account, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
+- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the dates of creation, last sign-in and email confirmation (set when a password link is used) and, if the service operator blocks the account, of the block. If you use Google to sign in, Google tells us your name, email and the code that identifies your Google account: we store that code, and your name and email if the account is new. We store no Google password or access token. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, can correct the email and name, can block an account, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
 - Deleting an account from its settings also deletes all its rooms. Marks added to other people's rooms stay, with the name used at the time.
 - **No analytics SDK** is included by default.
 - Without an account, the name you type on the map is stored in browser `localStorage`. When you add, move, edit or remove a mark, that name, or your account's full name, is copied onto the event in the room timeline.
@@ -25,24 +25,25 @@ Hosted policy URL: [openaib.io/sitac/privacy](https://openaib.io/sitac/privacy)
 
 ## Data processed
 
-| Data                                                                                          | Where                          | Why                                                                                         |
-| --------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------- |
-| Title, created date, optional creator, “protected” flag (list API)                            | Database (+ public API)        | Discover and open rooms from home                                                           |
-| Map center and initial zoom                                                                   | Database (authorized get)      | Open rooms without marks at the right view; redacted on public list when password-protected |
-| Password hash (optional)                                                                      | Database                       | Protect edit/view access                                                                    |
-| Map events (geometry, symbols, notes, timestamps, optional actor name)                        | Database                       | Collaborative SITAC + timeline replay                                                       |
-| Name typed by guests on the map                                                               | Browser `localStorage`         | Label on their marks                                                                        |
-| Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`         | Let the creator save the room to an account                                                 |
-| Account: full name, email, password hash, dates                                               | Database                       | Sign in, manage your rooms, sign your marks                                                 |
-| Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in    | Stay signed in                                                                              |
-| Link to choose a new password (only its hash, valid 24 hours)                                 | Database                       | Recover access to the account                                                               |
-| Alerts to the operator: reason and internal code of the account or room                       | Discord                        | Answer password requests, notice abuse                                                      |
-| Database backups (every night, kept for 14 days)                                              | Cloudflare R2                  | Restore the data after a failure                                                            |
-| Visitor IP address                                                                            | API memory only                | Limit abuse                                                                                 |
-| Theme preference (system / light / dark)                                                      | Browser `localStorage`         | Remember UI theme                                                                           |
-| Chosen language (cookie, one year)                                                            | Browser, only if you change it | Show the app in that language                                                               |
-| Map tile requests (zoom/x/y)                                                                  | HOT OSM tile servers           | Render the map background                                                                   |
-| Room password after unlock                                                                    | Browser `sessionStorage`       | Re-open the room in the same session                                                        |
+| Data                                                                                          | Where                           | Why                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| Title, created date, optional creator, “protected” flag (list API)                            | Database (+ public API)         | Discover and open rooms from home                                                           |
+| Map center and initial zoom                                                                   | Database (authorized get)       | Open rooms without marks at the right view; redacted on public list when password-protected |
+| Password hash (optional)                                                                      | Database                        | Protect edit/view access                                                                    |
+| Map events (geometry, symbols, notes, timestamps, optional actor name)                        | Database                        | Collaborative SITAC + timeline replay                                                       |
+| Name typed by guests on the map                                                               | Browser `localStorage`          | Label on their marks                                                                        |
+| Creator key of older rooms made without an account (random; only its hash is in the database) | Browser `localStorage`          | Let the creator save the room to an account                                                 |
+| Account: full name, email, password hash, Google account code if used, dates                  | Database                        | Sign in, manage your rooms, sign your marks                                                 |
+| Session cookie (HttpOnly, 30 days; only its hash is in the database)                          | Browser, only after sign-in     | Stay signed in                                                                              |
+| Google sign-in cookie (HttpOnly, 10 minutes) and page to return to                            | Browser, only if you use Google | Complete the sign-in safely                                                                 |
+| Link to choose a new password (only its hash, valid 24 hours)                                 | Database                        | Recover access to the account                                                               |
+| Alerts to the operator: reason and internal code of the account or room                       | Discord                         | Answer password requests, notice abuse                                                      |
+| Database backups (every night, kept for 14 days)                                              | Cloudflare R2                   | Restore the data after a failure                                                            |
+| Visitor IP address                                                                            | API memory only                 | Limit abuse                                                                                 |
+| Theme preference (system / light / dark)                                                      | Browser `localStorage`          | Remember UI theme                                                                           |
+| Chosen language (cookie, one year)                                                            | Browser, only if you change it  | Show the app in that language                                                               |
+| Map tile requests (zoom/x/y)                                                                  | HOT OSM tile servers            | Render the map background                                                                   |
+| Room password after unlock                                                                    | Browser `sessionStorage`        | Re-open the room in the same session                                                        |
 
 ## Access & room passwords
 
@@ -60,7 +61,7 @@ GeoJSON, PNG and mark history (TXT) exports and shared links leave the app under
 ## Controller and legal bases
 
 - The data controller is Stefano Monolo, who runs AIB SITAC as an independent project. The address to write to is at the bottom of the page.
-- Accounts, rooms, marks and requests for a new password: the data is needed to provide the service you ask for (performance of a contract, Art. 6(1)(b) GDPR). An account cannot be created without a full name, email and password; opening a room and drawing does not need one.
+- Accounts, rooms, marks and requests for a new password: the data is needed to provide the service you ask for (performance of a contract, Art. 6(1)(b) GDPR). An account cannot be created without an email and a password, or a Google account; opening a room and drawing does not need one.
 - IP addresses, limits and abuse alerts: legitimate interest in keeping the service secure and available (Art. 6(1)(f) GDPR).
 - Names on marks and in the history, including those of people without an account or who deleted it: legitimate interest in showing who made each change (Art. 6(1)(f) GDPR).
 - Cookies and browser data are strictly technical, so consent is not needed. There is no advertising, profiling or automated decision with effects on you: a person reviews the alerts.
@@ -68,6 +69,7 @@ GeoJSON, PNG and mark history (TXT) exports and shared links leave the app under
 ## Who receives the data
 
 - Vercel hosts the web app and Oracle Cloud hosts the API server. Requests to the API, with the data they contain, pass through Cloudflare, which protects and forwards them. All three process technical data such as your IP address. Database backups are stored in Cloudflare R2.
+- Google, only if you choose to sign in with it, learns that you are using AIB SITAC and handles the sign-in under its own [privacy policy](https://policies.google.com/privacy).
 - Discord receives the alerts described above. The tile servers (HOT OSM / openstreetmap.fr) receive your IP address and the map area requested.
 - Some of these providers may process data outside the European Union, including in the United States, under an adequacy decision or standard contractual clauses where the GDPR requires them.
 - The title and creator of every room are visible to anyone, even with a password; marks and the names of whoever made them are visible to anyone only if there is no password. Data is not sold.

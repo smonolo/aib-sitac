@@ -17,7 +17,7 @@ App: [sitac.openaib.io](https://sitac.openaib.io) · Marketing: [openaib.io/sita
 ## Features (v1)
 
 - Create an **intervento** room (optional password); open rooms from the home page, a public list (title search + pagination, both kept in the address); protected rooms open the map shell with an unclosable password modal (no room data until unlock); rename / set or remove password from the map sidebar; share the link
-- **Accounts** (full name, email, password): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; the account menu in the header (your name) opens **Impostazioni** or signs out; **Impostazioni** shows the profile, with dialogs to change the full name or the password and to delete the account with all its rooms
+- **Accounts** (full name, email, password, or Google): **I miei interventi** lists the rooms of the account to open, rename, protect or delete; the account menu in the header (your name) opens **Impostazioni** or signs out; **Impostazioni** shows the profile, with dialogs to change the full name or the password and to delete the account with all its rooms
 - Anyone with the link can draw without an account, after typing a name. Rooms made before accounts were required can be saved to one from the browser that created them
 - Rooms open framed on their current marks (or on the marks of the shared `?step=N`); rooms without marks open on the center saved at creation
 - Curated symbol palette with Solar icons (hotspot, active front, burned area, water, lookout, posto di comando, vehicle, squad, road closed, wind, note) — unofficial, not institutional symbology
@@ -117,6 +117,16 @@ docker compose exec api node apps/api/dist/rooms.js list   # on the VM
 ```
 
 `npm run rooms` acts on the database in `DATABASE_URL`, and deleting a room cannot be undone.
+
+## Google sign-in
+
+Optional: without these settings the button is hidden.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), configure the consent screen: external audience, privacy policy `https://openaib.io/sitac/privacy`, terms `https://openaib.io/sitac/terms`, scopes `openid`, `email` and `profile`. Publish it, or only the test users you list can sign in.
+2. Create an OAuth client of type **Web application** with these authorized redirect URIs: `https://sitac.openaib.io/login/google` and, for development, `http://localhost:3000/login/google`. Add the former domains too if they still serve the app.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the `.env` of the API and restart it. The web app needs no setting.
+
+Someone whose email already has an account enters its password once to connect Google. Accounts created with Google have no password; a link from `/admin` adds one.
 
 ## Accounts and admin
 

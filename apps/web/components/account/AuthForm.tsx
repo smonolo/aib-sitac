@@ -8,6 +8,7 @@ import {
   FULL_NAME_MAX_LENGTH,
   type Account,
 } from '@aib-sitac/core'
+import { GoogleSignIn } from '@/components/account/GoogleSignIn'
 import { PageHeading } from '@/components/layout/PageShell'
 import {
   SplitShell,
@@ -27,6 +28,7 @@ type Props = {
   withEmail?: boolean
   choosesPassword?: boolean
   replacesSession?: boolean
+  withGoogle?: boolean
   switchTo?: SplitShellSwitch
   submit: (credentials: {
     fullName: string
@@ -46,6 +48,7 @@ export function AuthForm({
   withEmail = false,
   choosesPassword = false,
   replacesSession = false,
+  withGoogle = false,
   switchTo,
   submit,
   toErrorMessage,
@@ -139,6 +142,7 @@ export function AuthForm({
         <Button type="submit" disabled={busy || alreadySignedIn}>
           {busy ? c.loading : submitLabel}
         </Button>
+        {withGoogle ? <GoogleSignIn nextPath={nextPath} /> : null}
         {children ? (
           <div className="flex flex-col gap-2 text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark">
             {children}

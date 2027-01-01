@@ -13,6 +13,7 @@ const banned = {
   email: 'mara@example.com',
   fullName: 'Mara Rossi',
   passwordHash: 'hash',
+  googleId: null,
   emailVerifiedAt: now,
   lastLoginAt: now,
   createdAt: now,

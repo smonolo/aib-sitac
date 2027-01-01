@@ -104,7 +104,12 @@ export type Account = {
   isAdmin: boolean
   isBanned: boolean
   createdAt: string
+  hasPassword: boolean
+  hasGoogle: boolean
 }
+
+export type GoogleSignInResult =
+  { account: Account } | { account: null; email: string }
 
 export type NamedMoment = {
   eventId: string

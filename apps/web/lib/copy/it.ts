@@ -171,6 +171,9 @@ export const it = {
   errorSession: 'La sessione è scaduta. Accedi di nuovo.',
   errorBanned: 'Il tuo account è bloccato. Puoi solo accedere e uscire.',
   errorCredentials: 'Email o password non corretta.',
+  errorGoogle:
+    'L’accesso con Google è scaduto o non è riuscito. Riprova dalla pagina di accesso.',
+  errorConfirmEmail: 'Non è l’email di questo account.',
   errorEmailTaken: 'Questa email ha già un account.',
   errorCurrentPassword: 'La password attuale non è corretta.',
   errorPasswordLink:
@@ -183,6 +186,16 @@ export const it = {
   loginLead: 'Ritrovi i tuoi interventi da qualsiasi dispositivo.',
   loginToCreate: 'Per creare un intervento serve un account.',
   loginNoAccount: 'Non hai un account?',
+  googleContinue: 'Continua con Google',
+  googleOr: 'oppure',
+  googleNameHint:
+    'Se crei un account con Google, useremo il nome del tuo profilo. È pubblico: puoi cambiarlo in Impostazioni.',
+  googleTitle: 'Accesso con Google',
+  googleBack: 'Torna alla pagina di accesso',
+  googleConnectTitle: 'Collega Google',
+  googleConnectLead:
+    '{email} ha già un account. Inserisci la sua password per collegarlo a Google: serve solo questa volta.',
+  googleConnectSubmit: 'Collega e accedi',
   loginForgot: 'Password dimenticata?',
   forgotTitle: 'Password dimenticata',
   forgotLead:
@@ -232,10 +245,20 @@ export const it = {
   settingsPasswordSet: 'Impostata',
   settingsPasswordChanged:
     'Password cambiata. Gli altri dispositivi sono stati disconnessi.',
+  settingsPasswordNone: 'Non impostata',
+  settingsPasswordNoneHint:
+    'Accedi con Google. Per averne anche una, esci e usa «Password dimenticata?».',
+  settingsGoogle: 'Google',
+  settingsGoogleOn: 'Collegato',
+  settingsGoogleDisconnect: 'Scollega',
+  settingsGoogleDisconnectTitle: 'Scollega Google',
+  settingsGoogleDisconnectBody:
+    'Da ora accederai solo con email e password. Puoi ricollegarlo dalla pagina di accesso.',
   settingsDelete: 'Elimina account',
   settingsDeleteHint:
     'Elimina l’account e tutti i suoi interventi, per tutti. I segni che hai aggiunto agli interventi di altri restano, con il nome che avevi.',
   settingsDeleteConfirm: 'Elimina per sempre',
+  settingsDeleteEmail: 'Conferma scrivendo l’email dell’account',
   settingsDeletePassword: 'Conferma con la tua password',
   cancel: 'Annulla',
   adminTitle: 'Amministrazione',

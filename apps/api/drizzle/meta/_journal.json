@@ -50,6 +50,13 @@
       "when": 1798813663211,
       "tag": "0006_account_ban",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798814168008,
+      "tag": "0007_google_login",
+      "breakpoints": true
     }
   ]
 }

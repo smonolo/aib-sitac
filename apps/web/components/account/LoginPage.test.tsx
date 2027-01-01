@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { LocaleProvider } from '@/components/LocaleProvider'
 import { SessionProvider } from '@/components/SessionProvider'
-import { getAccount } from '@/lib/account-api'
+import { getAccount, isGoogleEnabled } from '@/lib/account-api'
 import { LoginPage } from './LoginPage'
 
 jest.mock('@/lib/account-api')
@@ -13,6 +13,7 @@ jest.mock('next/navigation', () => ({
 test('has no navbar, but keeps the way home and the test notice', async () => {
   window.matchMedia = jest.fn().mockReturnValue({ matches: false })
   jest.mocked(getAccount).mockResolvedValue(null)
+  jest.mocked(isGoogleEnabled).mockResolvedValue(false)
   render(
     <LocaleProvider initialLocale="it">
       <SessionProvider>

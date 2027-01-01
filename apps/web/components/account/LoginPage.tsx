@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { AuthForm } from '@/components/account/AuthForm'
+import { LegalNote } from '@/components/account/LegalNote'
 import { signIn } from '@/lib/account-api'
 import { loginErrorMessage } from '@/lib/account-error'
 import { useCopy } from '@/components/LocaleProvider'
@@ -20,6 +21,7 @@ export function LoginPage({ nextPath }: { nextPath: string }) {
       submitLabel={c.signIn}
       nextPath={nextPath}
       withEmail
+      withGoogle
       switchTo={{
         prompt: c.loginNoAccount,
         label: c.signUp,
@@ -33,6 +35,7 @@ export function LoginPage({ nextPath }: { nextPath: string }) {
           {c.loginForgot}
         </Link>
       </p>
+      <LegalNote />
     </AuthForm>
   )
 }

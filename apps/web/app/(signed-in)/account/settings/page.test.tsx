@@ -1,7 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SessionProvider } from '@/components/SessionProvider'
-import { changePassword, getAccount, renameAccount } from '@/lib/account-api'
+import {
+  changePassword,
+  deleteAccount,
+  disconnectGoogle,
+  getAccount,
+  renameAccount,
+} from '@/lib/account-api'
 import { ApiError } from '@/lib/api'
 import SettingsPage from './page'
 
@@ -14,6 +20,8 @@ const account = {
   fullName: 'Anna Rossi',
   isAdmin: false,
   isBanned: false,
+  hasPassword: true,
+  hasGoogle: false,
   createdAt: '2026-10-01T10:00:00.000Z',
 }
 
@@ -75,5 +83,48 @@ describe('SettingsPage', () => {
       'nuova-password'
     )
     expect(screen.getByText(/^Password cambiata\./)).toBeVisible()
+  })
+})
+
+describe('SettingsPage with Google', () => {
+  async function open(hasPassword: boolean) {
+    const connected = { ...account, hasPassword, hasGoogle: true }
+    jest.mocked(getAccount).mockResolvedValue(connected)
+    render(
+      <SessionProvider>
+        <SettingsPage />
+      </SessionProvider>
+    )
+    await screen.findByText('Collegato')
+    return userEvent.setup()
+  }
+
+  test('disconnects it when there is a password', async () => {
+    jest.mocked(disconnectGoogle).mockResolvedValue(account)
+    const user = await open(true)
+    await user.click(screen.getByRole('button', { name: 'Scollega' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(disconnectGoogle).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Scollega' }))
+    await waitFor(() => expect(screen.queryByText('Collegato')).toBeNull())
+  })
+
+  test('without a password, deletion asks for the email', async () => {
+    jest
+      .mocked(deleteAccount)
+      .mockRejectedValueOnce(new ApiError('Wrong email', 400))
+    const user = await open(false)
+    expect(screen.queryByRole('button', { name: 'Scollega' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cambia password' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Elimina account' }))
+    await user.type(
+      await screen.findByLabelText('Conferma scrivendo l’email dell’account'),
+      'x@example.com'
+    )
+    await user.click(screen.getByRole('button', { name: 'Elimina per sempre' }))
+    expect(deleteAccount).toHaveBeenCalledWith({ email: 'x@example.com' })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Non è l’email di questo account.'
+    )
   })
 })

@@ -15,6 +15,8 @@ const account: Account = {
   fullName: 'Anna Rossi',
   isAdmin: false,
   isBanned: false,
+  hasPassword: true,
+  hasGoogle: false,
   createdAt: '2026-10-01T10:00:00.000Z',
 }
 

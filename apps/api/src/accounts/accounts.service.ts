@@ -10,7 +10,18 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common'
-import { and, count, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm'
+import {
+  and,
+  count,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  lte,
+  ne,
+  sql,
+} from 'drizzle-orm'
 import type { Request } from 'express'
 import type { Account, PasswordLink } from '@aib-sitac/core'
 import {
@@ -25,6 +36,7 @@ import { ROOM_CREATION_LIMIT_BYTES, storageGuard } from '../common/capacity'
 import { createSecret, secretDigest } from '../common/secrets'
 import { hashAccountPassword, verifyPassphrase } from '../common/security'
 import { incidentAccessChangedBus } from '../events/bus'
+import type { GoogleIdentity } from './google'
 import { adminEmails, isAdmin, normalizeEmail } from './admin-emails'
 import { SESSION_DAYS, readSessionCookie } from './session-cookie'
 
@@ -51,7 +63,15 @@ export function accountFromRow(row: UserRow): Account {
     fullName: row.fullName,
     isAdmin: isAdmin(row),
     isBanned: row.bannedAt !== null,
+    hasPassword: row.passwordHash !== null,
+    hasGoogle: row.googleId !== null,
     createdAt: row.createdAt.toISOString(),
+  }
+}
+
+function assertNotBanned(user: UserRow | null): void {
+  if (user?.bannedAt) {
+    throw new HttpException('Account banned', HttpStatus.LOCKED)
   }
 }
 
@@ -75,9 +95,7 @@ export class AccountsService {
 
   async activeUser(req: Request): Promise<UserRow | null> {
     const user = await this.currentUser(req)
-    if (user?.bannedAt) {
-      throw new HttpException('Account banned', HttpStatus.LOCKED)
-    }
+    assertNotBanned(user)
     return user
   }
 
@@ -109,18 +127,29 @@ export class AccountsService {
     email: string
     password: string
   }): Promise<UserRow> {
+    return this.createUser({
+      email: input.email,
+      fullName: input.fullName,
+      passwordHash: await hashAccountPassword(input.password),
+    })
+  }
+
+  async registerWithGoogle(identity: GoogleIdentity): Promise<UserRow> {
+    return this.createUser(identity)
+  }
+
+  private async createUser(input: {
+    email: string
+    fullName: string | null
+    passwordHash?: string
+    googleId?: string
+  }): Promise<UserRow> {
     const email = normalizeEmail(input.email)
-    const passwordHash = await hashAccountPassword(input.password)
     const [row] = adminEmails().includes(email)
       ? []
       : await getDb()
           .insert(users)
-          .values({
-            email,
-            passwordHash,
-            fullName: input.fullName,
-            lastLoginAt: new Date(),
-          })
+          .values({ ...input, email, lastLoginAt: new Date() })
           .onConflictDoNothing()
           .returning()
     if (!row) throw new ConflictException('Email already registered')
@@ -141,6 +170,42 @@ export class AccountsService {
       .set({ lastLoginAt: new Date() })
       .where(eq(users.id, user.id))
     return user
+  }
+
+  async loginWithGoogle(googleId: string): Promise<UserRow | null> {
+    const [user] = await getDb()
+      .update(users)
+      .set({ lastLoginAt: new Date() })
+      .where(eq(users.googleId, googleId))
+      .returning()
+    return user ?? null
+  }
+
+  async connectGoogle(
+    identity: GoogleIdentity,
+    password: string
+  ): Promise<UserRow> {
+    const user = await this.findByEmail(identity.email)
+    if (!user) throw new NotFoundException('User not found')
+    await this.assertPassword(user, password)
+    assertNotBanned(user)
+    const [row] = await getDb()
+      .update(users)
+      .set({ googleId: identity.googleId, lastLoginAt: new Date() })
+      .where(eq(users.id, user.id))
+      .returning()
+    if (!row) throw new NotFoundException('User not found')
+    return row
+  }
+
+  async disconnectGoogle(user: UserRow): Promise<UserRow> {
+    const [row] = await getDb()
+      .update(users)
+      .set({ googleId: null })
+      .where(and(eq(users.id, user.id), isNotNull(users.passwordHash)))
+      .returning()
+    if (!row) throw new BadRequestException('Password required')
+    return row
   }
 
   async startSession(userId: string): Promise<string> {
@@ -238,6 +303,17 @@ export class AccountsService {
       !(await verifyPassphrase(password, user.passwordHash))
     ) {
       throw new BadRequestException('Wrong password')
+    }
+  }
+
+  async assertCanDelete(
+    user: UserRow,
+    proof: { password?: string; email?: string }
+  ): Promise<void> {
+    if (user.passwordHash) {
+      await this.assertPassword(user, proof.password ?? '')
+    } else if (normalizeEmail(proof.email ?? '') !== user.email) {
+      throw new BadRequestException('Wrong email')
     }
   }
 
