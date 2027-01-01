@@ -102,6 +102,7 @@ export type Account = {
   email: string
   fullName: string | null
   isAdmin: boolean
+  isBanned: boolean
   createdAt: string
 }
 
@@ -190,6 +191,7 @@ export type AdminUser = {
   lastLoginAt: string | null
   incidents: number
   isAdmin: boolean
+  isBanned: boolean
 }
 
 export type PasswordLink = { token: string; expiresAt: string }

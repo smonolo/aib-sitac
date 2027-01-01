@@ -94,7 +94,7 @@ export class EventsController {
 
     if (!appendDailyLimiter.check(ip)) throw tooManyRequests()
 
-    const user = await this.accounts.currentUser(req)
+    const user = await this.accounts.activeUser(req)
     const actorLabel = user?.fullName ?? parsed.data.actorLabel ?? null
     const event = await this.events.append(
       id,

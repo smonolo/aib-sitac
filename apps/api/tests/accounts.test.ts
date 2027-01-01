@@ -16,19 +16,31 @@ describe('isAdmin', () => {
   })
 
   test('nobody is an admin when the list is empty', () => {
-    expect(isAdmin({ email: '', emailVerifiedAt: verified })).toBe(false)
+    expect(
+      isAdmin({ email: '', emailVerifiedAt: verified, bannedAt: null })
+    ).toBe(false)
     process.env.ADMIN_EMAILS = ' , '
-    expect(isAdmin({ email: '', emailVerifiedAt: verified })).toBe(false)
+    expect(
+      isAdmin({ email: '', emailVerifiedAt: verified, bannedAt: null })
+    ).toBe(false)
   })
 
   test('needs both a listed and a verified email', () => {
     process.env.ADMIN_EMAILS = 'altro@example.com, Capo@Example.com'
     const email = 'capo@example.com'
-    expect(isAdmin({ email, emailVerifiedAt: verified })).toBe(true)
-    expect(isAdmin({ email, emailVerifiedAt: null })).toBe(false)
-    expect(isAdmin({ email: 'x@example.com', emailVerifiedAt: verified })).toBe(
+    expect(isAdmin({ email, emailVerifiedAt: verified, bannedAt: null })).toBe(
+      true
+    )
+    expect(isAdmin({ email, emailVerifiedAt: null, bannedAt: null })).toBe(
       false
     )
+    expect(
+      isAdmin({
+        email: 'x@example.com',
+        emailVerifiedAt: verified,
+        bannedAt: null,
+      })
+    ).toBe(false)
   })
 })
 
@@ -41,10 +53,28 @@ test('the app learns whether an account is an admin from the server', () => {
     passwordHash: 'hash',
     emailVerifiedAt: new Date(),
     lastLoginAt: null,
+    bannedAt: null,
     createdAt: new Date(),
   }
   expect(accountFromRow(row).isAdmin).toBe(true)
   expect(accountFromRow({ ...row, emailVerifiedAt: null }).isAdmin).toBe(false)
+  delete process.env.ADMIN_EMAILS
+})
+
+test('a banned account is told so and loses admin access', () => {
+  process.env.ADMIN_EMAILS = 'capo@example.com'
+  const now = new Date()
+  const row = {
+    id: 'u1',
+    email: 'capo@example.com',
+    fullName: null,
+    passwordHash: 'hash',
+    emailVerifiedAt: now,
+    lastLoginAt: null,
+    createdAt: now,
+    bannedAt: now,
+  }
+  expect(accountFromRow(row)).toMatchObject({ isAdmin: false, isBanned: true })
   delete process.env.ADMIN_EMAILS
 })
 

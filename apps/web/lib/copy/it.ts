@@ -169,6 +169,7 @@ export const it = {
   errorUnavailable:
     'Il servizio non è disponibile al momento. Riprova più tardi.',
   errorSession: 'La sessione è scaduta. Accedi di nuovo.',
+  errorBanned: 'Il tuo account è bloccato. Puoi solo accedere e uscire.',
   errorCredentials: 'Email o password non corretta.',
   errorEmailTaken: 'Questa email ha già un account.',
   errorCurrentPassword: 'La password attuale non è corretta.',
@@ -214,6 +215,7 @@ export const it = {
   accountIncidents: 'I miei interventi',
   accountIncidentsLead: 'Solo tu puoi rinominarli, proteggerli o eliminarli.',
   accountIncidentsEmpty: 'Non hai ancora creato interventi.',
+  accountBannedTitle: 'Account bloccato',
   accountManage: 'Gestisci {name}',
   accountMenu: 'Menu account',
   settingsTitle: 'Impostazioni',
@@ -268,6 +270,7 @@ export const it = {
   adminColIncidents: 'Interventi',
   adminColPassword: 'Password',
   adminIsAdmin: 'Admin',
+  adminIsBanned: 'Bloccato',
   adminNever: 'Mai',
   adminDelete: 'Elimina',
   adminDeleteIncidentsTitle: 'Elimina interventi',
@@ -291,6 +294,10 @@ export const it = {
     'Serve per accedere. Se la cambi, i link per la password già creati smettono di funzionare.',
   adminEditEmailLocked: 'L’email di un admin non si può cambiare da qui.',
   adminEditEmailTaken: 'Questa email ha già un account o è riservata.',
+  adminEditBan: 'Blocca l’account',
+  adminEditBanHint:
+    'Può solo accedere e uscire. I suoi interventi e segni restano. I link per la password già creati smettono di funzionare.',
+  adminEditBanLocked: 'Un admin non si può bloccare.',
   adminPasswordLink: 'Crea link',
   adminPasswordLinkTitle: 'Link per la nuova password',
   adminPasswordLinkBody:

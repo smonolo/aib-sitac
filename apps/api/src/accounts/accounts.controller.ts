@@ -144,7 +144,11 @@ export class AccountsController {
       throw new ServiceUnavailableException('Password requests are off')
     }
     const user = await this.accounts.findByEmail(input.email)
-    if (user && passwordRequestPerAccountLimiter.check(user.id)) {
+    if (
+      user &&
+      !user.bannedAt &&
+      passwordRequestPerAccountLimiter.check(user.id)
+    ) {
       reportPasswordRequest(user.id)
     }
     return { ok: true }

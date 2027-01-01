@@ -52,6 +52,7 @@ export function userEditErrorMessage(err: unknown): string {
     403: c.adminEditEmailLocked,
     404: c.errorUserNotFound,
     409: c.adminEditEmailTaken,
+    422: c.adminEditBanLocked,
   })
 }
 

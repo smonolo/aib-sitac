@@ -1,6 +1,6 @@
 # Privacy Policy — AIB SITAC
 
-**Last updated:** 26 December 2026
+**Last updated:** 1 January 2027
 
 AIB SITAC is an independent, unofficial web app for tactical wildfire (incendio boschivo) situation maps. It is open to anyone and is **not** affiliated with Protezione Civile, Vigili del Fuoco, Regione Lombardia, or any other public institution.
 
@@ -13,7 +13,7 @@ Hosted policy URL: [openaib.io/sitac/privacy](https://openaib.io/sitac/privacy)
 - To prevent abuse, the API keeps visitors' IP addresses in memory for about a day to count requests. They are not written to the database.
 - Some alerts reach the service operator through **Discord**, an external service: requests for a new password, sign-ups that look suspicious, and unusually fast creation of accounts, rooms or marks. They contain only the reason and the internal code of the account or room, which only the service operator can connect to a person: never names, emails, titles, passwords or IP addresses.
 - Rooms do not expire: they stay until the room or its account is deleted.
-- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the dates of creation, last sign-in and email confirmation (set when a password link is used). The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, can correct the email and name, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
+- **Creating a room requires an account**; opening one and drawing in it does not. An account stores the full name, the email, a password hash, and the dates of creation, last sign-in and email confirmation (set when a password link is used) and, if the service operator blocks the account, of the block. The full name is public: it appears on the rooms you create and on the marks you add. The email is not public and is used to write to you only if you ask for a new password. The service operator can see the email, name and rooms of accounts, can correct the email and name, can block an account, and can rename a room, connect it to another account, or replace or remove its password. Existing room passwords cannot be read, but replacing one gives access to the room.
 - Deleting an account from its settings also deletes all its rooms. Marks added to other people's rooms stay, with the name used at the time.
 - **No analytics SDK** is included by default.
 - Without an account, the name you type on the map is stored in browser `localStorage`. When you add, move, edit or remove a mark, that name, or your account's full name, is copied onto the event in the room timeline.
@@ -81,7 +81,7 @@ GeoJSON, PNG and mark history (TXT) exports and shared links leave the app under
 
 ## Your rights
 
-You can ask to access, correct, delete, restrict or port your data, and object to processing based on legitimate interest, by writing to the address below. You can also change your name and password, and delete the account, from Settings. You can lodge a complaint with the Italian data protection authority (Garante) or the one in your country.
+You can ask to access, correct, delete, restrict or port your data, and object to processing based on legitimate interest, by writing to the address below. You can also change your name and password, and delete the account, from Settings; if your account is blocked, write to the address below instead. You can lodge a complaint with the Italian data protection authority (Garante) or the one in your country.
 
 ## Children
 

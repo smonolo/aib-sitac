@@ -60,6 +60,7 @@ const updateUserSchema = z
   .object({
     email: emailSchema.optional(),
     fullName: fullNameSchema.optional(),
+    banned: z.boolean().optional(),
   })
   .strict()
 

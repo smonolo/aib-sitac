@@ -24,6 +24,7 @@ export const users = aibSitac.table('users', {
     .defaultNow(),
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  bannedAt: timestamp('banned_at', { withTimezone: true }),
 })
 
 export const sessions = aibSitac.table(

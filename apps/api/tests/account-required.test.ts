@@ -12,7 +12,7 @@ const request = req as unknown as Request
 
 function signedInAs(user: { id: string; fullName: string | null } | null) {
   return {
-    currentUser: () => Promise.resolve(user),
+    activeUser: () => Promise.resolve(user),
     requireUser: () =>
       user
         ? Promise.resolve(user)

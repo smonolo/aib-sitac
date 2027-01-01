@@ -183,6 +183,7 @@ describe('AdminPage', () => {
       lastLoginAt: null,
       incidents: 0,
       isAdmin: false,
+      isBanned: false,
     }
 
     async function openDialog(row: typeof account) {
@@ -248,6 +249,26 @@ describe('AdminPage', () => {
           fullName: 'Mara Bianchi',
         })
       )
+    })
+
+    test.each([
+      [false, true],
+      [true, false],
+    ])('banned %s becomes %s', async (isBanned, banned) => {
+      jest.mocked(updateAdminUser).mockResolvedValueOnce()
+      const user = await openDialog({ ...account, isBanned })
+      expect(screen.queryAllByText('Bloccato')).toHaveLength(isBanned ? 1 : 0)
+      await user.click(await screen.findByLabelText('Blocca l’account'))
+      await user.click(screen.getByRole('button', { name: 'Salva' }))
+      await waitFor(() =>
+        expect(updateAdminUser).toHaveBeenLastCalledWith('u1', { banned })
+      )
+    })
+
+    test('an admin cannot be banned', async () => {
+      await openDialog({ ...account, isAdmin: true })
+      expect(await screen.findByLabelText('Email')).toBeDisabled()
+      expect(screen.queryByLabelText('Blocca l’account')).toBeNull()
     })
   })
 

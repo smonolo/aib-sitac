@@ -38,6 +38,7 @@ describe('errors that mean the same everywhere', () => {
     expect(translate(new Error('boom'))).toBe(copy.errorGeneric)
     expect(translate(new ApiError('x', 500))).toBe(copy.errorGeneric)
     expect(translate(new ApiError('x', OFFLINE_STATUS))).toBe(copy.errorOffline)
+    expect(translate(new ApiError('x', 423))).toBe(copy.errorBanned)
     expect(translate(new ApiError('x', 429))).toBe(copy.errorTooManyRequests)
     expect(translate(new ApiError('x', 502))).toBe(copy.errorUnavailable)
     expect(translate(new ApiError('x', 503))).toBe(copy.errorUnavailable)
@@ -70,6 +71,7 @@ describe('errors that depend on what was asked', () => {
     ['userEditErrorMessage', 403, copy.adminEditEmailLocked],
     ['userEditErrorMessage', 404, copy.errorUserNotFound],
     ['userEditErrorMessage', 409, copy.adminEditEmailTaken],
+    ['userEditErrorMessage', 422, copy.adminEditBanLocked],
     ['createLinkErrorMessage', 404, copy.errorUserNotFound],
     ['testAlertErrorMessage', 401, copy.errorSession],
     ['testAlertErrorMessage', 404, copy.adminAlertUnavailable],

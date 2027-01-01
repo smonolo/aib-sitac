@@ -1,0 +1,1 @@
+ALTER TABLE "aib_sitac"."users" ADD COLUMN "banned_at" timestamp with time zone;

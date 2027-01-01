@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
@@ -48,6 +50,7 @@ export function accountFromRow(row: UserRow): Account {
     email: row.email,
     fullName: row.fullName,
     isAdmin: isAdmin(row),
+    isBanned: row.bannedAt !== null,
     createdAt: row.createdAt.toISOString(),
   }
 }
@@ -70,8 +73,16 @@ export class AccountsService {
     return row?.user ?? null
   }
 
-  async requireUser(req: Request): Promise<UserRow> {
+  async activeUser(req: Request): Promise<UserRow | null> {
     const user = await this.currentUser(req)
+    if (user?.bannedAt) {
+      throw new HttpException('Account banned', HttpStatus.LOCKED)
+    }
+    return user
+  }
+
+  async requireUser(req: Request): Promise<UserRow> {
+    const user = await this.activeUser(req)
     if (!user) throw new UnauthorizedException('Sign in required')
     return user
   }
@@ -164,7 +175,7 @@ export class AccountsService {
 
   async updateAsAdmin(
     userId: string,
-    input: { email?: string; fullName?: string }
+    input: { email?: string; fullName?: string; banned?: boolean }
   ): Promise<void> {
     const [user] = await getDb()
       .select()
@@ -172,23 +183,30 @@ export class AccountsService {
       .where(eq(users.id, userId))
     if (!user) throw new NotFoundException('User not found')
     const email = normalizeEmail(input.email ?? user.email)
-    const fullName = input.fullName ?? user.fullName
-    if (email === user.email) {
-      await getDb().update(users).set({ fullName }).where(eq(users.id, userId))
-      return
+    const changes: Partial<UserRow> = {
+      fullName: input.fullName ?? user.fullName,
     }
-    if (isAdmin(user)) {
-      throw new ForbiddenException('The email of an admin cannot be changed')
+    if (email !== user.email) {
+      if (isAdmin(user)) {
+        throw new ForbiddenException('The email of an admin cannot be changed')
+      }
+      if (adminEmails().includes(email) || (await this.findByEmail(email))) {
+        throw new ConflictException('Email not available')
+      }
+      changes.email = email
+      changes.emailVerifiedAt = null
     }
-    if (adminEmails().includes(email) || (await this.findByEmail(email))) {
-      throw new ConflictException('Email not available')
+    if (input.banned && isAdmin(user)) {
+      throw new UnprocessableEntityException('An admin cannot be banned')
+    }
+    if (input.banned !== undefined) {
+      changes.bannedAt = input.banned ? (user.bannedAt ?? new Date()) : null
     }
     await getDb().transaction(async tx => {
-      await tx.delete(passwordLinks).where(eq(passwordLinks.userId, userId))
-      await tx
-        .update(users)
-        .set({ email, fullName, emailVerifiedAt: null })
-        .where(eq(users.id, userId))
+      if (changes.email || changes.bannedAt) {
+        await tx.delete(passwordLinks).where(eq(passwordLinks.userId, userId))
+      }
+      await tx.update(users).set(changes).where(eq(users.id, userId))
     })
   }
 

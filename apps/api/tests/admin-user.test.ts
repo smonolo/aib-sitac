@@ -41,6 +41,8 @@ describe('the admin endpoint', () => {
     { email: null },
     { fullName: ' ' },
     { emailVerifiedAt: '2026-10-01' },
+    { banned: 'yes' },
+    { bannedAt: null },
   ])('refuses %j', async body => {
     await expect(controller.updateUser(USER_ID, body, request)).rejects.toThrow(
       'Invalid input'
@@ -55,6 +57,7 @@ describe('changing an account as an admin', () => {
     email: 'mara@example.com',
     fullName: 'Mara Rossi',
     emailVerifiedAt: new Date(),
+    bannedAt: null,
   }
   const where = jest.fn()
   const set = jest.fn(() => ({ where: jest.fn() }))
@@ -112,6 +115,31 @@ describe('changing an account as an admin', () => {
     await expect(
       accounts.updateAsAdmin(USER_ID, { email: 'altro@example.com' })
     ).rejects.toThrow('The email of an admin cannot be changed')
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  test('a ban cancels password links and can be lifted', async () => {
+    where.mockResolvedValueOnce([stored])
+    await accounts.updateAsAdmin(USER_ID, { banned: true })
+    expect(remove).toHaveBeenCalledWith(passwordLinks)
+    expect(set).toHaveBeenLastCalledWith({
+      fullName: 'Mara Rossi',
+      bannedAt: expect.any(Date),
+    })
+    where.mockResolvedValueOnce([{ ...stored, bannedAt: new Date() }])
+    await accounts.updateAsAdmin(USER_ID, { banned: false })
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(set).toHaveBeenLastCalledWith({
+      fullName: 'Mara Rossi',
+      bannedAt: null,
+    })
+  })
+
+  test('an admin cannot be banned', async () => {
+    where.mockResolvedValueOnce([{ ...stored, email: 'capo@example.com' }])
+    await expect(
+      accounts.updateAsAdmin(USER_ID, { banned: true })
+    ).rejects.toThrow('An admin cannot be banned')
     expect(set).not.toHaveBeenCalled()
   })
 

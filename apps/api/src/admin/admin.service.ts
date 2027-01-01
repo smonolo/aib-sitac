@@ -169,6 +169,7 @@ export class AdminService {
         lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
         incidents: owned,
         isAdmin: isAdmin(user),
+        isBanned: user.bannedAt !== null,
       })),
     }
   }

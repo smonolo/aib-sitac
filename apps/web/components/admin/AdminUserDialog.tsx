@@ -21,11 +21,13 @@ export function AdminUserDialog({ open, user, onClose, onSaved }: Props) {
   const c = useCopy()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [banned, setBanned] = useState(false)
 
   const currentName = user.fullName ?? ''
   const changes: AdminUserChanges = {}
   if (fullName.trim() !== currentName) changes.fullName = fullName.trim()
   if (email.trim() !== user.email) changes.email = email.trim()
+  if (banned !== user.isBanned) changes.banned = banned
   const isIncomplete = !email.trim() || (currentName !== '' && !fullName.trim())
 
   const { busy, error, onSubmit, reset } = useSubmit(async () => {
@@ -37,6 +39,7 @@ export function AdminUserDialog({ open, user, onClose, onSaved }: Props) {
     if (!open) return
     setFullName(user.fullName ?? '')
     setEmail(user.email)
+    setBanned(user.isBanned)
     reset()
   }, [user, open, reset])
 
@@ -71,6 +74,26 @@ export function AdminUserDialog({ open, user, onClose, onSaved }: Props) {
         disabled={user.isAdmin}
         required
       />
+      {user.isAdmin ? null : (
+        <div className="flex flex-col gap-1.5">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-[0.875rem] pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              checked={banned}
+              onChange={e => setBanned(e.target.checked)}
+              aria-describedby="admin-user-ban-hint"
+              className="size-4 accent-aib-fg dark:accent-aib-fg-inverse"
+            />
+            {c.adminEditBan}
+          </label>
+          <p
+            id="admin-user-ban-hint"
+            className="text-[0.8125rem] leading-snug text-aib-muted dark:text-aib-muted-dark"
+          >
+            {c.adminEditBanHint}
+          </p>
+        </div>
+      )}
       {error ? (
         <p className="aib-error" role="alert">
           {error}

@@ -16,6 +16,8 @@ export function errorMessage(
       return c.errorOffline
     case 400:
       return c.errorInvalid
+    case 423:
+      return c.errorBanned
     case 429:
       return c.errorTooManyRequests
     case 502:

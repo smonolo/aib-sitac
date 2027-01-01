@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { DocumentTitle } from '@/components/DocumentTitle'
-import { PageShell } from '@/components/layout/PageShell'
+import { PageHeading, PageShell } from '@/components/layout/PageShell'
 import { useSession } from '@/components/SessionProvider'
 import { useCopy } from '@/components/LocaleProvider'
 import { withNextPath } from '@/lib/next-path'
@@ -21,7 +21,9 @@ export default function SignedInLayout({ children }: { children: ReactNode }) {
 
   return (
     <PageShell>
-      {account ? (
+      {account?.isBanned ? (
+        <PageHeading title={c.accountBannedTitle} lead={c.errorBanned} />
+      ) : account ? (
         children
       ) : (
         <>

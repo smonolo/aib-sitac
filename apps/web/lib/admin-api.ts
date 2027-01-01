@@ -51,6 +51,7 @@ export async function updateAdminIncident(
 export type AdminUserChanges = {
   email?: string
   fullName?: string
+  banned?: boolean
 }
 
 export async function updateAdminUser(

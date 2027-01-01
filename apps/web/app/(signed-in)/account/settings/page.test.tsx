@@ -13,6 +13,7 @@ const account = {
   email: 'sala@example.com',
   fullName: 'Anna Rossi',
   isAdmin: false,
+  isBanned: false,
   createdAt: '2026-10-01T10:00:00.000Z',
 }
 

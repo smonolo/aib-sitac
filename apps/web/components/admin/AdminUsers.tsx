@@ -83,6 +83,11 @@ export function AdminUsers({ initialSearch, onChanged }: Props) {
               {c.adminIsAdmin}
             </span>
           ) : null}
+          {user.isBanned ? (
+            <span className="shrink-0 rounded-full bg-aib-track px-2 py-0.5 dark:bg-aib-track-dark">
+              {c.adminIsBanned}
+            </span>
+          ) : null}
           <IconButton
             className="-my-2 ml-auto"
             aria-label={formatTemplate(c.accountManage, { name: user.email })}

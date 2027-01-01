@@ -12,7 +12,11 @@ export function adminEmails(): string[] {
 }
 
 export function isAdmin(
-  user: Pick<UserRow, 'email' | 'emailVerifiedAt'>
+  user: Pick<UserRow, 'email' | 'emailVerifiedAt' | 'bannedAt'>
 ): boolean {
-  return user.emailVerifiedAt !== null && adminEmails().includes(user.email)
+  return (
+    user.emailVerifiedAt !== null &&
+    user.bannedAt === null &&
+    adminEmails().includes(user.email)
+  )
 }
